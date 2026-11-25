@@ -34,6 +34,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { createOrder } from "@/features/orders/actions"
+import { DatePicker } from "@/components/app/date-picker"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -627,12 +628,12 @@ export function NewOrderWorkspace({
                 flag={flagFor("deliveryDate")}
                 hint={draft.deliveryDate ? formatHariTanggal(draft.deliveryDate) : undefined}
               >
-                <Input
-                  type="date"
+                <DatePicker
+                  label="Tanggal kirim"
                   value={draft.deliveryDate}
                   min={today}
-                  onChange={(event) => update("deliveryDate", event.target.value)}
-                  className="w-full sm:w-[220px]"
+                  onChange={(value) => update("deliveryDate", value)}
+                  className="h-11 w-full sm:w-[220px]"
                 />
               </Field>
             </FormGroup>

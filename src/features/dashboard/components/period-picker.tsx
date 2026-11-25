@@ -1,9 +1,6 @@
 "use client"
 
-import { format, parseISO } from "date-fns"
-import { id as localeId } from "date-fns/locale"
-import { CalendarDays } from "lucide-react"
-
+import { DatePicker } from "@/components/app/date-picker"
 import { PERIOD_LABEL, PERIODS, type Period } from "@/features/dashboard/period"
 import { useUrlFilters } from "@/hooks/use-url-filters"
 import { cn } from "@/lib/utils"
@@ -22,25 +19,14 @@ export function PeriodPicker({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-3", pending && "opacity-80")}>
-      <label className="relative flex h-11 min-w-[240px] items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 text-[15px] text-text-strong focus-within:ring-3 focus-within:ring-ring/50">
-        <CalendarDays className="size-5 shrink-0 text-brand-ink" aria-hidden />
-        <span aria-hidden>
-          {format(parseISO(anchor), "EEEE, dd/MM/yyyy", { locale: localeId })}
-        </span>
-        {/* Input tanggal asli menutupi seluruh kotak supaya pemilih bawaan browser terbuka. */}
-        <input
-          suppressHydrationWarning
-          type="date"
-          aria-label="Tanggal acuan"
-          value={anchor}
-          max={today}
-          onChange={(event) =>
-            event.target.value &&
-            update({ tanggal: event.target.value === today ? null : event.target.value })
-          }
-          className="absolute inset-0 cursor-pointer opacity-0"
-        />
-      </label>
+      <DatePicker
+        label="Tanggal acuan"
+        value={anchor}
+        max={today}
+        withDay
+        onChange={(value) => update({ tanggal: value === today ? null : value })}
+        className="h-11 min-w-[240px] rounded-xl px-3.5 text-[15px]"
+      />
       <div
         role="group"
         aria-label="Periode"

@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { DatePicker } from "@/components/app/date-picker"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { updateOrderDetails } from "@/features/orders/actions"
@@ -225,11 +226,11 @@ export function EditOrderDialog({
             flag={errors.deliveryDate}
             hint={draft.deliveryDate ? formatHariTanggal(draft.deliveryDate) : undefined}
           >
-            <Input
-              type="date"
+            <DatePicker
+              label="Tanggal kirim"
               value={draft.deliveryDate}
-              onChange={(event) => update("deliveryDate", event.target.value)}
-              className="w-full sm:w-[220px]"
+              onChange={(value) => update("deliveryDate", value)}
+              className="h-11 w-full sm:w-[220px]"
             />
           </Field>
           {!marketplace && (

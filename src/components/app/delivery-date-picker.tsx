@@ -1,6 +1,6 @@
 "use client"
 
-import { Input } from "@/components/ui/input"
+import { DatePicker } from "@/components/app/date-picker"
 import { addDays } from "@/features/orders/filters"
 import { useUrlFilters } from "@/hooks/use-url-filters"
 import { cn } from "@/lib/utils"
@@ -38,16 +38,7 @@ export function DeliveryDatePicker({ date, today }: { date: string; today: strin
     <div className={cn("flex flex-wrap items-center gap-2", pending && "opacity-80")}>
       {chip(today, "Hari ini")}
       {chip(tomorrow, "Besok")}
-      <label className="sr-only" htmlFor="delivery-date">
-        Tanggal kirim
-      </label>
-      <Input
-        id="delivery-date"
-        type="date"
-        value={date}
-        onChange={(event) => go(event.target.value)}
-        className="h-10 w-[170px] rounded-lg bg-white tabular-nums"
-      />
+      <DatePicker label="Tanggal kirim" value={date} onChange={go} className="w-[170px]" />
     </div>
   )
 }

@@ -50,7 +50,8 @@ export function Field({
       id={`field-${id}`}
       className={cn(
         "scroll-mt-28 space-y-1.5 [&_input]:h-11 [&_input]:rounded-lg [&_input]:bg-white [&_textarea]:rounded-lg [&_textarea]:bg-white",
-        flag && "[&_input]:border-[#d9a441] [&_textarea]:border-[#d9a441]",
+        flag &&
+          "[&_[data-date-picker]]:border-[#d9a441] [&_input]:border-[#d9a441] [&_textarea]:border-[#d9a441]",
       )}
     >
       <Label htmlFor={`order-${id}`} className="text-text-strong">

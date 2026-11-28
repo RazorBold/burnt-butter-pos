@@ -4,6 +4,7 @@
 
 import { ORDER_KINDS, type OrderChannel } from "@/features/orders/constants"
 import type { OrderKind, OrderType } from "@/lib/wa-parser"
+import { parseSortOrder, type SortOrder } from "@/lib/sort"
 
 export const PACKING_TYPES = ["normal", "hampers"] as const
 export type PackingTypeFilter = (typeof PACKING_TYPES)[number]
@@ -36,6 +37,7 @@ export type PackingFilters = {
   source?: PackingSourceFilter
   kind?: OrderKind
   q?: string
+  sort: SortOrder
 }
 
 type Params = Record<string, string | string[] | undefined>
@@ -50,6 +52,7 @@ export function parsePackingFilters(params: Params): PackingFilters {
     source: PACKING_SOURCES.find((value) => value === one("sumber")),
     kind: ORDER_KINDS.find((value) => value === one("jenis")),
     q: one("q")?.trim() || undefined,
+    sort: parseSortOrder(params),
   }
 }
 
@@ -106,7 +109,7 @@ export function matchesQuery(order: PackingSearchable, query: string | undefined
 
 export function filterPackingOrders<
   T extends PackingSearchable & { type: OrderType; channel: OrderChannel; kind: OrderKind },
->(orders: T[], filters: PackingFilters): T[] {
+>(orders: T[], filters: Omit<PackingFilters, "sort">): T[] {
   return orders.filter(
     (order) =>
       matchesType(order.type, filters.type) &&

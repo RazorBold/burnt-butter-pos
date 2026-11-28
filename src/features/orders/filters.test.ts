@@ -16,6 +16,7 @@ describe("parseOrderFilters", () => {
       status: undefined,
       method: undefined,
       channel: undefined,
+      sort: "terlama",
       page: 1,
     })
   })
@@ -46,6 +47,7 @@ describe("parseOrderFilters", () => {
       status: "siap_kirim",
       method: "pick_up",
       channel: "whatsapp",
+      sort: "terlama",
       page: 3,
     })
   })

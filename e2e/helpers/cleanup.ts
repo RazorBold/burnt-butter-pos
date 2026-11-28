@@ -402,7 +402,8 @@ export async function removeCourierByName(name: string) {
   if (!url) return
   const sql = postgres(url, { max: 1 })
   try {
-    await sql`delete from couriers where name = ${name}`
+    // Kurir yang diarsipkan saat dihapus diberi akhiran " (dihapus …)".
+    await sql`delete from couriers where name = ${name} or name like ${`${name} (dihapus %`}`
   } finally {
     await sql.end()
   }
@@ -416,7 +417,7 @@ export async function removeShippingOptionByName(name: string) {
   if (!url) return
   const sql = postgres(url, { max: 1 })
   try {
-    await sql`delete from shipping_options where name = ${name}`
+    await sql`delete from shipping_options where name = ${name} or name like ${`${name} (dihapus %`}`
   } finally {
     await sql.end()
   }
@@ -596,6 +597,62 @@ export async function createQaMenuCategory(name: string) {
   try {
     await sql`insert into menu_categories (name, sized, sort_order)
       values (${name}, false, (select coalesce(max(sort_order), 0) + 1 from menu_categories))`
+  } finally {
+    await sql.end()
+  }
+}
+
+/** Buat akun staf uji (nama diawali "QA Staf "), langsung lewat Supabase Auth + profil. */
+export async function createQaStaff(name: string, email: string, role = "kasir") {
+  if (!name.startsWith("QA Staf ")) throw new Error("Nama staf uji harus QA Staf …")
+  const url = directDatabaseUrl()
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const secret = process.env.SUPABASE_SECRET_KEY
+  if (!url || !supabaseUrl || !secret) throw new Error("Env Supabase belum diisi")
+  const admin = createClient(supabaseUrl, secret, { auth: { persistSession: false } })
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: `Qa-${Date.now()}-x9!`,
+    email_confirm: true,
+  })
+  if (error || !data.user) throw error ?? new Error("Gagal membuat staf uji")
+  const sql = postgres(url, { max: 1 })
+  try {
+    await sql`insert into profiles (id, name, role, is_active)
+      values (${data.user.id}, ${name}, ${role}, true)`
+  } finally {
+    await sql.end()
+  }
+  return data.user.id
+}
+
+/** Hapus staf uji berdasarkan nama (termasuk yang sudah diarsipkan dan emailnya diganti). */
+export async function removeQaStaffByName(name: string) {
+  if (!name.startsWith("QA Staf ")) throw new Error("Hanya staf uji (QA Staf …) yang boleh dihapus")
+  const url = directDatabaseUrl()
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const secret = process.env.SUPABASE_SECRET_KEY
+  if (!url || !supabaseUrl || !secret) return
+  const sql = postgres(url, { max: 1 })
+  try {
+    const rows = await sql<{ id: string }[]>`select id from profiles where name = ${name}`
+    const admin = createClient(supabaseUrl, secret, { auth: { persistSession: false } })
+    for (const row of rows) {
+      await sql`delete from chat_messages where author_id = ${row.id}`
+      await admin.auth.admin.deleteUser(row.id)
+    }
+  } finally {
+    await sql.end()
+  }
+}
+
+/** Jalankan SQL bebas untuk menyiapkan data uji (hanya dipakai test). */
+export async function runSql(query: (sql: postgres.Sql) => Promise<unknown>) {
+  const url = directDatabaseUrl()
+  if (!url) throw new Error("DIRECT_DATABASE_URL belum diisi")
+  const sql = postgres(url, { max: 1 })
+  try {
+    return await query(sql)
   } finally {
     await sql.end()
   }

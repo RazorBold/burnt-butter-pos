@@ -2,6 +2,7 @@
 
 import {
   Cake,
+  Clock,
   Gift,
   LoaderCircle,
   Mail,
@@ -31,6 +32,7 @@ import { packOrder, unpackOrder } from "@/features/packing/actions"
 import type { PackagingUse } from "@/features/packing/needs"
 import type { PackingOrder, PackingPackaging } from "@/features/packing/queries"
 import { requestHasCard } from "@/features/packing/filters"
+import { formatJam, formatWaktuDibuat, toJakartaDateString } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const SIZE_LABEL = { large: "Large", regular: "Regular", single: null } as const
@@ -93,6 +95,16 @@ export function PackingOrderCard({
             {order.senderName && ` (dari ${order.senderName})`}
           </p>
           <InvoiceNo no={order.marketplaceOrderNo} className="mt-0.5" />
+          <p
+            data-testid="packing-created-at"
+            className="mt-1 flex items-center gap-1 text-[13px] font-semibold text-text-strong tabular-nums"
+          >
+            <Clock className="size-3.5 text-brand-ink" aria-hidden />
+            Masuk{" "}
+            {toJakartaDateString(order.createdAt) === toJakartaDateString(new Date())
+              ? formatJam(order.createdAt)
+              : formatWaktuDibuat(order.createdAt)}
+          </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {isUrgent(order) && <UrgentBadge note={order.urgentNote} />}

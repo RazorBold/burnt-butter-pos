@@ -13,6 +13,7 @@ describe("parsePaymentFilters", () => {
       to: TODAY,
       state: undefined,
       methodId: undefined,
+      sort: "terlama",
       page: 1,
     })
   })

@@ -132,6 +132,8 @@ function searchCondition(q: string | undefined) {
 export async function listOrders(filters: OrderFilters) {
   const db = getDb()
   const byDelivery = filters.basis === "kirim"
+  // Terlama (bawaan) = antrean, yang masuk duluan di atas; Terbaru = sebaliknya.
+  const dir = filters.sort === "terbaru" ? desc : asc
   const where = and(
     byDelivery
       ? and(gte(orders.deliveryDate, filters.from), lte(orders.deliveryDate, filters.to))
@@ -184,9 +186,9 @@ export async function listOrders(filters: OrderFilters) {
     .where(where)
     // Mode tanggal kirim: urut tanggal kirim dulu, lalu antrean waktu dibuat.
     .orderBy(
-      ...(byDelivery ? [asc(orders.deliveryDate)] : []),
-      asc(orders.createdAt),
-      asc(orders.orderNo),
+      ...(byDelivery ? [dir(orders.deliveryDate)] : []),
+      dir(orders.createdAt),
+      dir(orders.orderNo),
     )
     .limit(ORDER_PAGE_SIZE)
     .offset((page - 1) * ORDER_PAGE_SIZE)

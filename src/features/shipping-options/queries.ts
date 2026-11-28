@@ -14,6 +14,7 @@ export async function listShippingOptions(): Promise<ShippingOptionRow[]> {
   return getDb()
     .select()
     .from(shippingOptions)
+    .where(eq(shippingOptions.isArchived, false))
     .orderBy(asc(shippingOptions.sortOrder), asc(shippingOptions.createdAt))
 }
 

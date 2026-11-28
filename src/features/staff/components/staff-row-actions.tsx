@@ -4,6 +4,7 @@ import { KeyRound, LoaderCircle } from "lucide-react"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 
+import { DeleteButton } from "@/components/app/delete-button"
 import { ActiveToggleMenu, EditIconButton } from "@/components/app/row-actions"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,11 +24,14 @@ export function StaffRowActions({
   staff,
   isSelf,
   toggle,
+  remove,
 }: {
   staff: StaffRow
   isSelf: boolean
   /** Server Action yang sudah di-bind; tidak ada untuk akun sendiri. */
   toggle?: () => Promise<{ ok: boolean; message: string }>
+  /** Hapus akun (Server Action ter-bind); tidak ada untuk akun sendiri. */
+  remove?: () => Promise<{ ok: boolean; message: string }>
 }) {
   const [resetOpen, setResetOpen] = useState(false)
 
@@ -38,6 +42,14 @@ export function StaffRowActions({
         isSelf={isSelf}
         trigger={<EditIconButton name={staff.name} />}
       />
+      {remove && (
+        <DeleteButton
+          name={staff.name}
+          description={`${staff.name} tidak bisa masuk lagi dan hilang dari daftar staf. Bila sudah punya riwayat (pesanan, pembayaran, chat), namanya tetap tampil di riwayat itu dan emailnya bisa dipakai untuk akun baru.`}
+          confirmLabel="Hapus akun"
+          remove={remove}
+        />
+      )}
       <ActiveToggleMenu name={staff.name} isActive={staff.isActive} toggle={toggle}>
         <DropdownMenuItem className="h-10" onSelect={() => setResetOpen(true)}>
           <KeyRound aria-hidden />

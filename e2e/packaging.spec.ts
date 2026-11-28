@@ -73,6 +73,8 @@ test.describe("Packaging", () => {
     // Filter Tipe dan Sumber (pesanan uji: Normal dari WhatsApp).
     const card = waiting.getByRole("article", { name: orderNo })
     await expect(card).toContainText("WhatsApp")
+    // Jam pesanan masuk untuk prioritas (pesanan uji dibuat hari ini: jam saja).
+    await expect(card.getByTestId("packing-created-at")).toHaveText(/^Masuk \d{2}:\d{2}$/)
     await expect(card.getByTestId("packing-type")).toHaveText("Normal")
     const tipe = page.getByRole("group", { name: "Tipe" })
     const sumber = page.getByRole("group", { name: "Sumber" })

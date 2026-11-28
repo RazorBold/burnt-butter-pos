@@ -2,6 +2,7 @@
 // Cari, rentang tanggal, dan halaman sama dengan Daftar Pesanan.
 
 import { parseOrderFilters } from "@/features/orders/filters"
+import { type SortOrder, sortParam } from "@/lib/sort"
 
 export const PAYMENT_STATES = ["belum", "lunas"] as const
 export type PaymentState = (typeof PAYMENT_STATES)[number]
@@ -17,6 +18,7 @@ export type PaymentFilters = {
   to: string
   state?: PaymentState
   methodId?: string
+  sort: SortOrder
   page: number
 }
 
@@ -25,7 +27,7 @@ type Params = Record<string, string | string[] | undefined>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function parsePaymentFilters(params: Params, today: string): PaymentFilters {
-  const { q, from, to, page } = parseOrderFilters(params, today)
+  const { q, from, to, page, sort } = parseOrderFilters(params, today)
   const one = (key: string) => {
     const value = params[key]
     return Array.isArray(value) ? value[0] : value
@@ -39,6 +41,7 @@ export function parsePaymentFilters(params: Params, today: string): PaymentFilte
     state,
     // Filter metode hanya masuk akal untuk yang sudah lunas.
     methodId: method && UUID.test(method) && state !== "belum" ? method : undefined,
+    sort,
     page,
   }
 }
@@ -55,5 +58,6 @@ export function paymentFilterParams(
     sampai: isToday ? undefined : filters.to,
     bayar: filters.state,
     metode: filters.methodId,
+    urut: sortParam(filters.sort),
   }
 }

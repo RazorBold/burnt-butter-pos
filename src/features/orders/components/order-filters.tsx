@@ -3,6 +3,7 @@
 import { Search } from "lucide-react"
 
 import { DateRangePicker } from "@/components/app/date-range-picker"
+import { SortToggle } from "@/components/app/sort-toggle"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -26,6 +27,7 @@ import {
   ORDER_TYPE_LABEL,
 } from "@/features/orders/filters"
 import { useDebouncedQuery, useUrlFilters } from "@/hooks/use-url-filters"
+import type { SortOrder } from "@/lib/sort"
 import { cn } from "@/lib/utils"
 
 const ALL = "semua"
@@ -42,11 +44,13 @@ export function OrderFilters({
   from,
   to,
   today,
+  sort,
 }: {
   basis: DateBasis
   from: string
   to: string
   today: string
+  sort: SortOrder
 }) {
   const { current, update, pending } = useUrlFilters()
   const [query, setQuery] = useDebouncedQuery(current, update)
@@ -60,6 +64,7 @@ export function OrderFilters({
     "status",
     "kirim",
     "sumber",
+    "urut",
   ].some((key) => current.has(key))
 
   const select = (
@@ -182,6 +187,7 @@ export function OrderFilters({
         ORDER_STATUSES.map((status) => [status, ORDER_STATUS_LABEL[status]]),
         "sm:w-[135px]",
       )}
+      <SortToggle value={sort} />
       <Button
         type="button"
         variant="outline"
@@ -198,6 +204,7 @@ export function OrderFilters({
             tipe: null,
             kirim: null,
             status: null,
+            urut: null,
           })
         }}
         className="h-9 rounded-lg bg-white px-3.5 text-[13px] lg:ml-auto"

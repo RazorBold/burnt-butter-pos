@@ -158,7 +158,13 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <div className="mt-6">
-        <OrderFilters basis={filters.basis} from={filters.from} to={filters.to} today={today} />
+        <OrderFilters
+          basis={filters.basis}
+          from={filters.from}
+          to={filters.to}
+          today={today}
+          sort={filters.sort}
+        />
       </div>
 
       <div

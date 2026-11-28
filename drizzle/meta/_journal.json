@@ -190,6 +190,13 @@
       "when": 1795075750110,
       "tag": "0026_flimsy_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795886558362,
+      "tag": "0027_shallow_slayback",
+      "breakpoints": true
     }
   ]
 }

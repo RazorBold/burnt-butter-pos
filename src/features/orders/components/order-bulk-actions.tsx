@@ -7,6 +7,7 @@ import {
   EllipsisVertical,
   ExternalLink,
   LoaderCircle,
+  Printer,
   RefreshCw,
   StickyNote,
   Wallet,
@@ -41,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { deleteOrders, exportOrdersCsv, updateOrderStatuses } from "@/features/orders/actions"
+import { PRINT_MANY_LIMIT } from "@/features/orders/constants"
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/features/orders/filters"
 import { OrderNoteDialog } from "@/features/orders/components/order-note-dialog"
 import { UrgentDialog } from "@/features/orders/components/urgent-dialog"
@@ -166,7 +168,7 @@ function OrderActionsInner({
   return (
     <ActionsContext value={actions}>
       {children}
-      <OrderBulkBar rows={selected.flatMap((id) => rowById.get(id) ?? [])} />
+      <OrderBulkBar rows={rows.filter((row) => selected.includes(row.id))} />
       {dialog?.kind === "paid" && (
         <MarkManyPaidDialog
           open={dialogOpen}
@@ -215,6 +217,18 @@ function OrderBulkBar({ rows }: { rows: OrderActionRow[] }) {
   const payable = rows.filter(canPay)
   const cancellable = rows.filter((row) => canChange(row, "dibatalkan"))
   const partial = (count: number) => (count > 0 && count < rows.length ? ` (${count})` : "")
+
+  /** Cetak semua pesanan terpilih di satu tab: satu pesanan satu halaman A4. */
+  function print() {
+    if (rows.length > PRINT_MANY_LIMIT) {
+      toast.error(
+        `Maksimal ${PRINT_MANY_LIMIT} pesanan sekali cetak. Kurangi pilihan, lalu cetak bertahap.`,
+      )
+      return
+    }
+    const no = rows.map((row) => row.orderNo).join(",")
+    window.open(`/pesanan/cetak?no=${encodeURIComponent(no)}`, "_blank", "noopener")
+  }
 
   function download() {
     startExport(async () => {
@@ -301,6 +315,10 @@ function OrderBulkBar({ rows }: { rows: OrderActionRow[] }) {
       <BulkActionButton disabled={pending} onClick={() => openDialog("delete", rows)}>
         <Trash2 aria-hidden />
         Hapus
+      </BulkActionButton>
+      <BulkActionButton onClick={print}>
+        <Printer aria-hidden />
+        Cetak
       </BulkActionButton>
       <BulkActionButton disabled={exporting} onClick={download}>
         {exporting ? (

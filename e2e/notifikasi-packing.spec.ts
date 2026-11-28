@@ -5,6 +5,7 @@ import { loginAs } from "./helpers/login"
 
 const admin = { email: process.env.E2E_EMAIL, password: process.env.E2E_PASSWORD }
 const produksiEmail = process.env.E2E_PRODUKSI_EMAIL
+const ownerEmail = process.env.E2E_OWNER_EMAIL
 
 const popupOf = (page: Page) => page.getByRole("alertdialog", { name: /selesai packing/ })
 const beeps = (page: Page) => page.evaluate(() => (window as unknown as { beeps: number }).beeps)
@@ -59,7 +60,7 @@ test.describe("Notifikasi selesai packing untuk Admin", () => {
     code = undefined
   })
 
-  test("Produksi packing → Admin dapat popup + bunyi sampai ditutup", async ({
+  test("Produksi packing → Admin dan Owner dapat popup + bunyi sampai ditutup", async ({
     page,
     browser,
   }, info) => {
@@ -70,6 +71,15 @@ test.describe("Notifikasi selesai packing untuk Admin", () => {
     // Titik awal "sudah dilihat" tersimpan dulu; packing sebelumnya tidak memicu popup.
     await expect.poll(() => hasSeenKey(page), { timeout: 20_000 }).toBe(true)
     await expect(popupOf(page)).toBeHidden()
+
+    // Owner juga menerima (29 Nov 2026), di sesi lain.
+    const ownerContext = ownerEmail ? await browser.newContext() : undefined
+    const owner = ownerContext ? await ownerContext.newPage() : undefined
+    if (owner) {
+      await prepare(owner)
+      await loginAs(owner, ownerEmail!, admin.password!, "/dashboard")
+      await expect.poll(() => hasSeenKey(owner), { timeout: 20_000 }).toBe(true)
+    }
 
     code = `${Date.now()}`
     const orderNo = `QA${code}01`
@@ -102,6 +112,14 @@ test.describe("Notifikasi selesai packing untuk Admin", () => {
       `/pengiriman?tanggal=${date}&q=${orderNo}`,
     )
     await page.screenshot({ path: "test-results/notifikasi-packing-desktop.png" })
+    if (owner) {
+      const ownerPopup = popupOf(owner)
+      await expect(ownerPopup).toBeVisible({ timeout: 25_000 })
+      await expect(ownerPopup).toContainText(orderNo)
+      await ownerPopup.getByRole("button", { name: "Oke, saya proses" }).click()
+      await expect(ownerPopup).toBeHidden()
+      await ownerContext!.close()
+    }
     const first = await beeps(page)
     expect(first).toBeGreaterThan(0)
     await expect.poll(() => beeps(page), { timeout: 12_000 }).toBeGreaterThan(first)

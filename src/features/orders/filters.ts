@@ -2,6 +2,7 @@
 // Murni supaya bisa dipakai di server dan diuji.
 
 import type { OrderKind, OrderType, ShippingMethod } from "@/lib/wa-parser"
+import { parseSortOrder, type SortOrder, sortParam } from "@/lib/sort"
 
 import { ORDER_CHANNELS, type OrderChannel, ORDER_KINDS, SHIPPING_METHODS } from "./constants"
 
@@ -49,6 +50,7 @@ export type OrderFilters = {
   status?: OrderStatus
   method?: ShippingMethod
   channel?: OrderChannel
+  sort: SortOrder
   page: number
 }
 
@@ -103,6 +105,7 @@ export function parseOrderFilters(params: Params, today: string): OrderFilters {
     status: pick(ORDER_STATUSES, one("status")),
     method: pick(SHIPPING_METHODS, one("kirim")),
     channel: pick(ORDER_CHANNELS, one("sumber")),
+    sort: parseSortOrder(params),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
 }
@@ -129,5 +132,6 @@ export function filterParams(
     status: filters.status,
     kirim: filters.method,
     sumber: filters.channel,
+    urut: sortParam(filters.sort),
   }
 }

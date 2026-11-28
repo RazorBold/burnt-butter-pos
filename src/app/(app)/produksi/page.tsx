@@ -28,6 +28,7 @@ import { ORDER_KIND_LABEL } from "@/features/orders/constants"
 import { CAN_PRODUCE } from "@/lib/access"
 import { requirePageAccess } from "@/lib/auth"
 import { formatHariTanggal, toJakartaDateString } from "@/lib/format"
+import { applySort, parseSortOrder } from "@/lib/sort"
 import { photoSrc } from "@/lib/photos"
 
 export const metadata: Metadata = { title: "Produksi" }
@@ -65,7 +66,11 @@ async function Production({ searchParams }: { searchParams: SearchParams }) {
       : today
 
   const kind = parseProductionKind(params)
-  const all = (await listProductionOrders(date)).filter((order) => !kind || order.kind === kind)
+  const sort = parseSortOrder(params)
+  const all = applySort(
+    (await listProductionOrders(date)).filter((order) => !kind || order.kind === kind),
+    sort,
+  )
   // Keputusan pemilik toko (Nov 2026): yang belum Lunas belum masuk antrean masak. Yang sudah
   // terlanjur dimasak tetap tampil.
   const orders = all.filter((order) => order.paid || order.status !== "baru")
@@ -85,7 +90,7 @@ async function Production({ searchParams }: { searchParams: SearchParams }) {
         actions={<DeliveryDatePicker date={date} today={today} />}
       />
 
-      <ProductionFiltersBar kind={kind} />
+      <ProductionFiltersBar kind={kind} sort={sort} />
 
       <div className="kpi-grid mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard

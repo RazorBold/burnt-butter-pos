@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { ActiveBadge } from "@/components/app/active-badge"
+import { DeleteButton } from "@/components/app/delete-button"
 import { ActiveToggleMenu, EditIconButton } from "@/components/app/row-actions"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { setCourierActive } from "@/features/couriers/actions"
+import { deleteCourier, setCourierActive } from "@/features/couriers/actions"
 import { CourierFormDialog } from "@/features/couriers/components/courier-form-dialog"
 import { listCouriers } from "@/features/couriers/queries"
 import { COURIER_TYPE_LABEL } from "@/features/couriers/schemas"
@@ -27,7 +28,7 @@ import { CAN_MANAGE_MASTER } from "@/lib/access"
 import { requirePageAccess } from "@/lib/auth"
 import { formatPhone } from "@/lib/phone"
 import { SHIPPING_METHOD_LABEL } from "@/features/orders/constants"
-import { setShippingOptionActive } from "@/features/shipping-options/actions"
+import { deleteShippingOption, setShippingOptionActive } from "@/features/shipping-options/actions"
 import { ShippingOptionFormDialog } from "@/features/shipping-options/components/shipping-option-form-dialog"
 import { shippingNote } from "@/features/shipping-options/options"
 import { listShippingOptions } from "@/features/shipping-options/queries"
@@ -115,6 +116,12 @@ async function CourierSection() {
                         <CourierFormDialog
                           courier={courier}
                           trigger={<EditIconButton name={courier.name} />}
+                        />
+                        <DeleteButton
+                          name={courier.name}
+                          description="Kurir hilang dari daftar dan pilihan kurir. Bila sudah pernah mengantar, riwayat pengiriman lamanya tetap tersimpan."
+                          confirmLabel="Hapus kurir"
+                          remove={deleteCourier.bind(null, courier.id)}
                         />
                         <ActiveToggleMenu
                           name={courier.name}
@@ -219,6 +226,12 @@ async function ShippingOptionSection() {
                         <ShippingOptionFormDialog
                           option={option}
                           trigger={<EditIconButton name={option.name} />}
+                        />
+                        <DeleteButton
+                          name={option.name}
+                          description="Kategori hilang dari daftar, form pesanan, dan template WA. Bila sudah pernah dipakai, pesanan lama tetap menampilkan kategorinya."
+                          confirmLabel="Hapus kategori"
+                          remove={deleteShippingOption.bind(null, option.id)}
                         />
                         <ActiveToggleMenu
                           name={option.name}

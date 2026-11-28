@@ -67,3 +67,6 @@ export type StoredDraft = { text: string; channel: OrderChannel }
 
 /** Event window yang dikirim modal saat halaman Input Pesanan sudah terbuka. */
 export const WA_DRAFT_EVENT = "input-pesanan:wa"
+
+/** Batas cetak banyak pesanan sekaligus, supaya halaman dan printer tidak terlalu berat. */
+export const PRINT_MANY_LIMIT = 50

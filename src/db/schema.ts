@@ -89,6 +89,11 @@ export const profiles = pgTable("profiles", {
   name: text("name").notNull(),
   role: userRole("role").notNull(),
   isActive: boolean("is_active").notNull().default(true),
+  /**
+   * Dihapus Owner tapi sudah pernah dipakai (Nov 2026): disembunyikan dari Master Data dan
+   * pilihan, datanya tetap untuk riwayat pesanan dan laporan.
+   */
+  isArchived: boolean("is_archived").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS()
@@ -316,6 +321,11 @@ export const couriers = pgTable("couriers", {
   type: courierType("type").notNull(),
   phone: text("phone"),
   isActive: boolean("is_active").notNull().default(true),
+  /**
+   * Dihapus Owner tapi sudah pernah dipakai (Nov 2026): disembunyikan dari Master Data dan
+   * pilihan, datanya tetap untuk riwayat pesanan dan laporan.
+   */
+  isArchived: boolean("is_archived").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS()
@@ -334,6 +344,11 @@ export const shippingOptions = pgTable("shipping_options", {
   note: text("note"),
   isActive: boolean("is_active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),
+  /**
+   * Dihapus Owner tapi sudah pernah dipakai (Nov 2026): disembunyikan dari Master Data dan
+   * pilihan, datanya tetap untuk riwayat pesanan dan laporan.
+   */
+  isArchived: boolean("is_archived").notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }).enableRLS()

@@ -63,13 +63,15 @@ describe("parsePackingFilters", () => {
   it("nilai dikenal dipakai, selain itu diabaikan", () => {
     expect(
       parsePackingFilters({ tipe: "hampers", sumber: "olshop", jenis: "po", q: " sari " }),
-    ).toEqual({ type: "hampers", source: "olshop", kind: "po", q: "sari" })
+    ).toEqual({ type: "hampers", source: "olshop", kind: "po", q: "sari", sort: "terlama" })
     expect(parsePackingFilters({ tipe: "aneh", sumber: "tiktok", jenis: "rs", q: " " })).toEqual({
       type: undefined,
       source: undefined,
       kind: undefined,
       q: undefined,
+      sort: "terlama",
     })
+    expect(parsePackingFilters({ urut: "terbaru" }).sort).toBe("terbaru")
   })
 })
 

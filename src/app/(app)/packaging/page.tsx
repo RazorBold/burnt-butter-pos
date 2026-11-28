@@ -14,6 +14,7 @@ import { listPackingOrders, listPackingPackagings } from "@/features/packing/que
 import { CAN_PACK } from "@/lib/access"
 import { requirePageAccess } from "@/lib/auth"
 import { formatHariTanggal, toJakartaDateString } from "@/lib/format"
+import { applySort } from "@/lib/sort"
 
 export const metadata: Metadata = { title: "Packaging" }
 
@@ -53,7 +54,8 @@ async function Packing({
   const filtered = Boolean(filters.type || filters.source || filters.kind || filters.q)
   const packagings = await listPackingPackagings()
   const allOrders = await listPackingOrders(date, packagings)
-  const orders = filterPackingOrders(allOrders, filters)
+  // Urutan dulu (Terlama/Terbaru), lalu yang urgent tetap paling atas.
+  const orders = applySort(filterPackingOrders(allOrders, filters), filters.sort)
   const waiting = urgentFirst(orders.filter((order) => order.status === "siap_packing"))
   const packed = orders.filter((order) => PACKED_STATUSES.includes(order.status))
   const cooking = orders.filter(

@@ -28,6 +28,7 @@ export async function listStaff(): Promise<StaffRow[]> {
     })
     .from(profiles)
     .innerJoin(authUsers, eq(authUsers.id, profiles.id))
+    .where(eq(profiles.isArchived, false))
     .orderBy(asc(profiles.role), asc(profiles.name))
   return rows.map((row) => ({ ...row, email: row.email ?? "" }))
 }

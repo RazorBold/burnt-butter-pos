@@ -38,6 +38,8 @@ export type PackingOrder = {
   phone: string | null
   address: string | null
   deliveryDate: string
+  /** Waktu pesanan masuk, untuk prioritas packing (seperti "masuk 07:20" di Produksi). */
+  createdAt: Date
   shippingMethod: ShippingMethod
   /** Nama kategori pengiriman (Master Data), mis. "Sameday"; null untuk data lama. */
   shippingName: string | null
@@ -142,6 +144,7 @@ export async function listPackingOrders(
     phone: row.customer?.phone ?? null,
     address: row.shipment?.address ?? null,
     deliveryDate: row.deliveryDate,
+    createdAt: row.createdAt,
     shippingMethod: row.shipment?.method ?? "kurir_internal",
     shippingName: row.shipment?.option?.name ?? null,
     request: row.request,

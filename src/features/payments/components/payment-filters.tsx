@@ -3,6 +3,7 @@
 import { Search } from "lucide-react"
 
 import { DateRangePicker } from "@/components/app/date-range-picker"
+import { SortToggle } from "@/components/app/sort-toggle"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -15,6 +16,7 @@ import {
 import { PAYMENT_STATE_LABEL, PAYMENT_STATES } from "@/features/payments/filters"
 import type { ActivePaymentMethod } from "@/features/payments/queries"
 import { useDebouncedQuery, useUrlFilters } from "@/hooks/use-url-filters"
+import type { SortOrder } from "@/lib/sort"
 import { cn } from "@/lib/utils"
 
 const ALL = "semua"
@@ -25,15 +27,19 @@ export function PaymentFilters({
   to,
   today,
   methods,
+  sort,
 }: {
   from: string
   to: string
   today: string
   methods: ActivePaymentMethod[]
+  sort: SortOrder
 }) {
   const { current, update, pending } = useUrlFilters()
   const [query, setQuery] = useDebouncedQuery(current, update)
-  const hasFilters = ["q", "dari", "sampai", "bayar", "metode"].some((key) => current.has(key))
+  const hasFilters = ["q", "dari", "sampai", "bayar", "metode", "urut"].some((key) =>
+    current.has(key),
+  )
   const state = current.get("bayar")
 
   return (
@@ -112,13 +118,14 @@ export function PaymentFilters({
           ))}
         </SelectContent>
       </Select>
+      <SortToggle value={sort} />
       <Button
         type="button"
         variant="outline"
         disabled={!hasFilters}
         onClick={() => {
           setQuery("")
-          update({ q: null, dari: null, sampai: null, bayar: null, metode: null })
+          update({ q: null, dari: null, sampai: null, bayar: null, metode: null, urut: null })
         }}
         className="h-10 rounded-lg bg-white px-5 lg:ml-auto"
       >

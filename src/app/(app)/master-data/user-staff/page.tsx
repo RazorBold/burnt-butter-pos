@@ -17,7 +17,7 @@ import {
   SectionCardHeader,
   SectionCardSkeleton,
 } from "@/features/master-data/components/section-card"
-import { setStaffActive } from "@/features/staff/actions"
+import { deleteStaff, setStaffActive } from "@/features/staff/actions"
 import { StaffFormDialog } from "@/features/staff/components/staff-form-dialog"
 import { StaffRowActions } from "@/features/staff/components/staff-row-actions"
 import { listStaff } from "@/features/staff/queries"
@@ -104,6 +104,7 @@ async function StaffSection() {
                       toggle={
                         isSelf ? undefined : setStaffActive.bind(null, member.id, !member.isActive)
                       }
+                      remove={isSelf ? undefined : deleteStaff.bind(null, member.id)}
                     />
                   </TableCell>
                 </TableRow>

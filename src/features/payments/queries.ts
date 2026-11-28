@@ -3,6 +3,7 @@ import "server-only"
 import {
   and,
   asc,
+  desc,
   count,
   eq,
   gte,
@@ -128,7 +129,11 @@ export async function listOrderPayments(filters: PaymentFilters) {
     .leftJoin(paymentMethods, eq(paymentMethods.id, payments.paymentMethodId))
     .leftJoin(profiles, eq(profiles.id, payments.recordedBy))
     .where(where)
-    .orderBy(asc(orders.createdAt), asc(orders.orderNo))
+    .orderBy(
+      ...(filters.sort === "terbaru"
+        ? [desc(orders.createdAt), desc(orders.orderNo)]
+        : [asc(orders.createdAt), asc(orders.orderNo)]),
+    )
     .limit(PAYMENT_PAGE_SIZE)
     .offset((page - 1) * PAYMENT_PAGE_SIZE)
 

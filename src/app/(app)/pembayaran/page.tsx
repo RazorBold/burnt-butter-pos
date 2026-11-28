@@ -101,7 +101,13 @@ async function PaymentList({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <div className="mt-6">
-        <PaymentFilters from={filters.from} to={filters.to} today={today} methods={methods} />
+        <PaymentFilters
+          from={filters.from}
+          to={filters.to}
+          today={today}
+          methods={methods}
+          sort={filters.sort}
+        />
       </div>
 
       <section

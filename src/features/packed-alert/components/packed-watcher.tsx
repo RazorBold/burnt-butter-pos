@@ -28,7 +28,7 @@ const REPEAT_MS = 8_000
 const TEST_FLAG = "packed-alert:test"
 
 /**
- * Popup + bunyi di akun Admin saat pesanan selesai packing di menu Packaging (permintaan pemilik
+ * Popup + bunyi di akun Admin dan Owner saat pesanan selesai packing di menu Packaging (permintaan pemilik
  * toko, 19 Nov 2026), supaya langsung diatur pengirimannya tanpa cek manual. Yang sudah dilihat
  * diingat per browser per akun.
  */

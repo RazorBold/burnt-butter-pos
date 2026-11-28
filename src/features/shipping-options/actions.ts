@@ -1,10 +1,10 @@
 "use server"
 
-import { and, eq, ne, sql } from "drizzle-orm"
+import { and, count, eq, ne, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 
 import { getDb } from "@/db"
-import { shippingOptions } from "@/db/schema"
+import { shipments, shippingOptions } from "@/db/schema"
 import { CAN_MANAGE_MASTER } from "@/lib/access"
 import { AuthorizationError, requireRole } from "@/lib/auth"
 import { fieldErrors } from "@/lib/form"
@@ -104,5 +104,48 @@ export async function setShippingOptionActive(
     message: isActive
       ? "Kategori pengiriman diaktifkan kembali."
       : "Kategori dinonaktifkan. Tidak bisa dipilih untuk pesanan baru.",
+  }
+}
+
+/**
+ * Hapus kategori pengiriman (Owner). Yang sudah pernah dipakai pesanan disembunyikan dan diberi
+ * nama arsip (nama aslinya bisa dipakai lagi), supaya pesanan lama tetap menampilkan kategorinya;
+ * yang belum pernah dipakai dihapus permanen.
+ */
+export async function deleteShippingOption(id: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    await requireRole(CAN_MANAGE_MASTER)
+  } catch (error) {
+    return { ok: false, message: authMessage(error) }
+  }
+  const db = getDb()
+  const [option] = await db
+    .select({ name: shippingOptions.name })
+    .from(shippingOptions)
+    .where(eq(shippingOptions.id, id))
+  if (!option) return { ok: false, message: "Kategori tidak ditemukan. Muat ulang halaman." }
+  const [used] = await db
+    .select({ total: count() })
+    .from(shipments)
+    .where(eq(shipments.optionId, id))
+  if (used.total > 0) {
+    await db
+      .update(shippingOptions)
+      .set({
+        isArchived: true,
+        isActive: false,
+        name: `${option.name} (dihapus ${id.slice(0, 4)})`,
+      })
+      .where(eq(shippingOptions.id, id))
+  } else {
+    await db.delete(shippingOptions).where(eq(shippingOptions.id, id))
+  }
+  revalidate()
+  return {
+    ok: true,
+    message:
+      used.total > 0
+        ? `Kategori ${option.name} dihapus. Pesanan lama yang memakainya tetap utuh.`
+        : `Kategori ${option.name} dihapus.`,
   }
 }

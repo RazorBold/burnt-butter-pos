@@ -7,7 +7,7 @@ import type { PackedOrder } from "./packed"
 import { listRecentPacked } from "./queries"
 
 /**
- * Pesanan yang baru selesai packing, untuk popup + bunyi di akun Admin (polling). `withTest`
+ * Pesanan yang baru selesai packing, untuk popup + bunyi di akun Admin dan Owner (polling). `withTest`
  * hanya berlaku untuk akun QA (nama "QA …") dan dinyalakan khusus oleh test e2e.
  */
 export async function fetchPackedOrders(

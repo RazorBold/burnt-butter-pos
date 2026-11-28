@@ -1,13 +1,21 @@
 "use client"
 
+import { SortToggle } from "@/components/app/sort-toggle"
 import { ORDER_KINDS } from "@/features/orders/constants"
 import { PACKING_KIND_LABEL } from "@/features/packing/filters"
 import { useUrlFilters } from "@/hooks/use-url-filters"
+import type { SortOrder } from "@/lib/sort"
 import { cn } from "@/lib/utils"
 import type { OrderKind } from "@/lib/wa-parser"
 
 /** Filter Jenis (PO / RS / MTO) papan Produksi, disimpan di URL (?jenis=). Sama seperti Packaging. */
-export function ProductionFiltersBar({ kind }: { kind: OrderKind | undefined }) {
+export function ProductionFiltersBar({
+  kind,
+  sort,
+}: {
+  kind: OrderKind | undefined
+  sort: SortOrder
+}) {
   const { update, pending } = useUrlFilters()
   return (
     <div
@@ -42,6 +50,7 @@ export function ProductionFiltersBar({ kind }: { kind: OrderKind | undefined }) 
           )
         })}
       </div>
+      <SortToggle value={sort} className="sm:ml-4" />
     </div>
   )
 }

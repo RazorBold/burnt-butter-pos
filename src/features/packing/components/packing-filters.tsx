@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react"
 
+import { SortToggle } from "@/components/app/sort-toggle"
 import { Input } from "@/components/ui/input"
 import { ORDER_KINDS } from "@/features/orders/constants"
 import {
@@ -85,6 +86,7 @@ export function PackingFiltersBar({ filters }: { filters: PackingFilters }) {
       {group("Jenis", "jenis", filters.kind, ORDER_KINDS, PACKING_KIND_LABEL)}
       {group("Tipe", "tipe", filters.type, PACKING_TYPES, PACKING_TYPE_LABEL)}
       {group("Sumber", "sumber", filters.source, PACKING_SOURCES, PACKING_SOURCE_LABEL)}
+      <SortToggle value={filters.sort} />
     </div>
   )
 }

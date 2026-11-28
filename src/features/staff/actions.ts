@@ -202,3 +202,55 @@ export async function resetStaffPassword(
     return { ok: false, message: "Kata sandi belum bisa diganti. Coba lagi sebentar lagi." }
   return { ok: true, password }
 }
+
+/**
+ * Hapus akun staf (Owner). Tidak bisa untuk akun sendiri atau Owner aktif terakhir. Akun yang
+ * sudah punya riwayat (pesanan, pembayaran, status, stok, chat) disembunyikan dan diblokir, dan
+ * emailnya dilepas supaya bisa dipakai untuk akun baru; namanya tetap tampil di riwayat. Akun
+ * tanpa riwayat dihapus permanen dari Supabase Auth.
+ */
+export async function deleteStaff(id: string): Promise<ActionResult> {
+  const actor = await requireAdmin()
+  if (typeof actor === "string") return { ok: false, message: actor }
+
+  const target = await findProfile(id)
+  if (!target) return { ok: false, message: "Akun tidak ditemukan. Muat ulang halaman." }
+  if (target.id === actor.id)
+    return { ok: false, message: "Kamu tidak bisa menghapus akunmu sendiri." }
+  const blocked = await guardChange(actor, target, { role: target.role, isActive: false })
+  if (blocked) return { ok: false, message: blocked }
+
+  const [{ used }] = await getDb().execute<{ used: boolean }>(sql`
+    select exists (select 1 from orders where created_by = ${id} or urgent_by = ${id})
+      or exists (select 1 from order_status_logs where changed_by = ${id})
+      or exists (select 1 from order_edit_logs where edited_by = ${id})
+      or exists (select 1 from order_deletions where deleted_by = ${id})
+      or exists (select 1 from payments where recorded_by = ${id})
+      or exists (select 1 from stock_movements where created_by = ${id})
+      or exists (select 1 from chat_messages where author_id = ${id})
+      as used`)
+
+  const admin = createSupabaseAdminClient()
+  if (used) {
+    const { error } = await admin.auth.admin.updateUserById(id, {
+      ban_duration: BAN_FOREVER,
+      email: `dihapus-${id}@akun-dihapus.invalid`,
+    })
+    if (error) return { ok: false, message: "Akun belum bisa dihapus. Coba lagi sebentar lagi." }
+    await getDb()
+      .update(profiles)
+      .set({ isActive: false, isArchived: true })
+      .where(eq(profiles.id, id))
+  } else {
+    const { error } = await admin.auth.admin.deleteUser(id)
+    if (error) return { ok: false, message: "Akun belum bisa dihapus. Coba lagi sebentar lagi." }
+  }
+
+  revalidatePath(PAGE_PATH)
+  return {
+    ok: true,
+    message: used
+      ? "Akun dihapus. Staf tidak bisa masuk lagi; namanya tetap tampil di riwayat."
+      : "Akun dihapus.",
+  }
+}

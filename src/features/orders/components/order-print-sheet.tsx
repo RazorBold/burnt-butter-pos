@@ -8,12 +8,7 @@ import type { OrderDetail } from "@/features/orders/queries"
 import type { StoreSettings } from "@/features/settings/queries"
 import { shippingName } from "@/features/shipping-options/options"
 import { SLOT_LABEL } from "@/features/shipments/logic"
-import {
-  formatHariTanggal,
-  formatRupiah,
-  formatWaktuDibuat,
-  toJakartaDateString,
-} from "@/lib/format"
+import { formatHariTanggal, formatWaktuDibuat, toJakartaDateString } from "@/lib/format"
 import { formatPhone } from "@/lib/phone"
 import { cn } from "@/lib/utils"
 
@@ -34,7 +29,6 @@ export function OrderPrintSheet({
   printedBy: string
   className?: string
 }) {
-  const itemsTotal = order.items.reduce((sum, item) => sum + item.subtotal, 0)
   const card = [
     order.cardTo && `To: ${order.cardTo}`,
     order.cardWishes,
@@ -42,7 +36,6 @@ export function OrderPrintSheet({
   ].filter(Boolean)
   const { shipment } = order
   const method = shippingName(shipment.method, shipment.optionName)
-  const paidDiff = order.payment ? order.payment.amount - order.total : 0
 
   return (
     <article
@@ -121,14 +114,13 @@ export function OrderPrintSheet({
         </section>
       )}
 
-      {/* Menu dan harga. */}
+      {/* Menu dan jumlah. Tanpa harga: sering dikirim sebagai hadiah (permintaan pemilik toko,
+          Des 2026). */}
       <table className="mt-6 w-full border-collapse text-left">
         <thead>
           <tr className="border-b-2 border-text-strong text-[14px] tracking-[0.08em] text-text-strong uppercase">
             <th className="py-2 pr-3 font-bold">Menu</th>
-            <th className="py-2 pr-3 text-right font-bold">Harga</th>
-            <th className="py-2 pr-3 text-right font-bold">Jumlah</th>
-            <th className="py-2 text-right font-bold">Subtotal</th>
+            <th className="py-2 text-right font-bold">Jumlah</th>
           </tr>
         </thead>
         <tbody>
@@ -145,35 +137,11 @@ export function OrderPrintSheet({
                     </span>
                   )}
                 </td>
-                <td className="py-2 pr-3 text-right font-bold tabular-nums">
-                  {formatRupiah(item.unitPrice)}
-                </td>
-                <td className="py-2 pr-3 text-right font-bold tabular-nums">{item.qty}</td>
-                <td className="py-2 text-right font-bold tabular-nums">
-                  {formatRupiah(item.subtotal)}
-                </td>
+                <td className="py-2 text-right font-bold tabular-nums">{item.qty}</td>
               </tr>
             )
           })}
         </tbody>
-        <tfoot>
-          {itemsTotal !== order.total && (
-            <tr>
-              <td colSpan={3} className="pt-3 pr-3 text-right font-bold">
-                Subtotal menu
-              </td>
-              <td className="pt-3 text-right font-bold tabular-nums">{formatRupiah(itemsTotal)}</td>
-            </tr>
-          )}
-          <tr>
-            <td colSpan={3} className="pt-3 pr-3 text-right text-[18px] font-bold">
-              Total Pembayaran
-            </td>
-            <td className="pt-3 text-right text-[22px] font-extrabold text-brand-ink tabular-nums">
-              {formatRupiah(order.total)}
-            </td>
-          </tr>
-        </tfoot>
       </table>
 
       <div className="mt-6 grid break-inside-avoid gap-6 sm:grid-cols-2 print:grid-cols-2">
@@ -185,13 +153,6 @@ export function OrderPrintSheet({
               {order.payment.paidAt && (
                 <Line label="Tanggal">{formatWaktuDibuat(order.payment.paidAt)}</Line>
               )}
-              <Line label="Dibayar">{formatRupiah(order.payment.amount)}</Line>
-              {paidDiff !== 0 && (
-                <Line label={paidDiff < 0 ? "Kurang bayar" : "Lebih bayar"}>
-                  {formatRupiah(Math.abs(paidDiff))}
-                </Line>
-              )}
-              {order.payment.note && <Line label="Keterangan">{order.payment.note}</Line>}
             </>
           )}
         </Block>

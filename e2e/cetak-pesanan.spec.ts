@@ -59,8 +59,10 @@ test.describe("Cetak Detail Pesanan", () => {
     const card = sheet.getByRole("region", { name: "Kartu ucapan" })
     await expect(card).toContainText("To: Alya")
     await expect(card).toContainText("From: Rizky")
-    await expect(sheet.getByRole("row", { name: /Bundle of 3/ })).toContainText("Rp")
-    await expect(sheet).toContainText("Total Pembayaran")
+    // Tanpa harga sama sekali (sering untuk hadiah): menu dan jumlah saja.
+    await expect(sheet.getByRole("row", { name: /Bundle of 3/ })).toContainText("1")
+    await expect(sheet).not.toContainText("Rp")
+    await expect(sheet).not.toContainText("Total Pembayaran")
     await expect(sheet).toContainText("Lunas")
     // Tanpa sidebar aplikasi.
     await expect(page.getByRole("navigation", { name: /menu/i })).toHaveCount(0)

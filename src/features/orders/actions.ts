@@ -43,6 +43,8 @@ import { ORDER_STATUS_LABEL, ORDER_STATUSES, type OrderStatus } from "./filters"
 import { ordersToCsv } from "./csv"
 import { formatOrderNo } from "./order-number"
 import { deductOrderStock } from "@/features/packagings/order-stock"
+import { resolveShippingFee } from "@/features/shipping-fees/fee"
+import { listShippingAreas, listShippingRates } from "@/features/shipping-fees/queries"
 import { getOrdersForExport } from "./queries"
 import { orderEditSchema, orderSubmitSchema } from "./schemas"
 import { isEditable, isMenuEditable, shipmentStatusFor } from "./status"
@@ -183,11 +185,27 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
         const unitPrice = priceOf.get(variantId)!
         return { menuVariantId: variantId, qty, unitPrice, subtotal: unitPrice * qty }
       })
+      // Ongkir dihitung ulang di server dari tarif di database (sama seperti di form).
+      const optionId = await resolveShippingOption(tx, shippingMethod, draft.shippingOptionId)
+      const shipping = marketplace
+        ? { fee: 0, area: null }
+        : resolveShippingFee(
+            {
+              flow: shippingMethod,
+              optionId,
+              area: draft.area,
+              address: draft.address,
+              typedFee: draft.shippingFee,
+            },
+            await listShippingRates(tx),
+            await listShippingAreas(tx),
+          )
       // Olshop: total dari marketplace bila diisi (voucher/diskon), selain itu dari harga menu.
+      // WhatsApp: harga menu + ongkir.
       const menuTotal = items.reduce((sum, item) => sum + item.subtotal, 0)
       const total = marketplace
         ? (parseRupiahInput(draft.marketplaceTotal) ?? menuTotal)
-        : menuTotal
+        : menuTotal + shipping.fee
 
       const address = optional(draft.address)
       const customer = await resolveCustomer(tx, { name: draft.name.trim(), phone, address })
@@ -219,6 +237,7 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
           deliveryDate: draft.deliveryDate,
           request: optional(draft.request),
           total,
+          shippingFee: shipping.fee,
           rawWaText: optional(waText),
           senderName: optional(draft.senderName),
           cardTo: optional(draft.cardTo),
@@ -232,10 +251,11 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
       await tx.insert(shipments).values({
         orderId: order.id,
         method: shippingMethod,
-        optionId: await resolveShippingOption(tx, shippingMethod, draft.shippingOptionId),
+        optionId,
         // Kosong sampai pesanan Siap Kirim (lihat shipmentStatusFor).
         status: null,
         address,
+        area: shipping.area,
       })
       await tx
         .insert(orderStatusLogs)
@@ -543,6 +563,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
       cardFrom: orders.cardFrom,
       marketplaceOrderNo: orders.marketplaceOrderNo,
       total: orders.total,
+      shippingFee: orders.shippingFee,
     })
     .from(orders)
     .innerJoin(customers, eq(customers.id, orders.customerId))
@@ -583,8 +604,10 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
     ? ("ekspedisi" as const)
     : (draft.shippingMethod as Exclude<typeof draft.shippingMethod, "">)
   const address = optional(draft.address)
-  // Total dikosongkan saat edit = total lama tetap dipakai.
-  const total = marketplace ? (parseRupiahInput(draft.marketplaceTotal) ?? undefined) : undefined
+  // Marketplace: total dikosongkan saat edit = total lama tetap dipakai.
+  const marketplaceTotal = marketplace
+    ? (parseRupiahInput(draft.marketplaceTotal) ?? undefined)
+    : undefined
   const before: DetailSnapshot = {
     name: current.name,
     phone: current.phone,
@@ -602,7 +625,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
     marketplaceOrderNo: current.marketplaceOrderNo,
     total: current.total,
   }
-  const changes = describeDetailChanges(before, {
+  const after = (total: number) => ({
     name: draft.name.trim(),
     phone: phone ?? current.phone,
     address,
@@ -617,10 +640,30 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
     cardWishes: optional(draft.cardWishes),
     cardFrom: optional(draft.cardFrom),
     marketplaceOrderNo,
-    total: total ?? current.total,
+    total,
   })
 
   await db.transaction(async (tx) => {
+    const optionId = await resolveShippingOption(tx, method, draft.shippingOptionId)
+    // WhatsApp: ongkir dihitung ulang (tarif wilayah atau diketik); total = harga menu + ongkir.
+    const shipping = marketplace
+      ? { fee: current.shippingFee, area: null }
+      : resolveShippingFee(
+          {
+            flow: method,
+            optionId,
+            area: draft.area,
+            address: draft.address,
+            typedFee: draft.shippingFee,
+          },
+          await listShippingRates(tx),
+          await listShippingAreas(tx),
+        )
+    const total = marketplace
+      ? marketplaceTotal
+      : current.total - current.shippingFee + shipping.fee
+    const changes = describeDetailChanges(before, after(total ?? current.total))
+
     // Tanpa no. HP (disamarkan marketplace), pesanan tetap memakai customer yang sekarang.
     const customer = phone
       ? await resolveCustomer(tx, { name: draft.name.trim(), phone, address })
@@ -633,6 +676,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
         customerName: draft.name.trim(),
         marketplaceOrderNo,
         total,
+        shippingFee: shipping.fee,
         type: marketplace ? current.type : draft.type,
         kind: draft.kind,
         birthdayBox: draft.birthdayBox,
@@ -648,13 +692,17 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
       .update(shipments)
       .set({
         method,
-        optionId: await resolveShippingOption(tx, method, draft.shippingOptionId),
+        optionId,
         address,
+        area: shipping.area,
         status: shipmentStatusFor(current.status, method),
       })
       .where(eq(shipments.orderId, orderId))
-    if (total !== undefined) {
-      await tx.update(payments).set({ amount: total }).where(eq(payments.orderId, orderId))
+    if (marketplaceTotal !== undefined) {
+      await tx
+        .update(payments)
+        .set({ amount: marketplaceTotal })
+        .where(eq(payments.orderId, orderId))
     }
     if (changes.length > 0) {
       await tx.insert(orderEditLogs).values({ orderId, part: "data", changes, editedBy: userId })
@@ -722,6 +770,7 @@ export async function updateOrderItems(input: unknown): Promise<UpdateOrderItems
           status: orders.status,
           channel: orders.channel,
           total: orders.total,
+          shippingFee: orders.shippingFee,
         })
         .from(orders)
         .where(eq(orders.id, orderId))
@@ -825,7 +874,7 @@ export async function updateOrderItems(input: unknown): Promise<UpdateOrderItems
 
       const total = isMarketplace(order.channel)
         ? order.total
-        : rows.reduce((sum, row) => sum + row.subtotal, 0)
+        : rows.reduce((sum, row) => sum + row.subtotal, 0) + order.shippingFee
       if (total !== order.total)
         await tx.update(orders).set({ total }).where(eq(orders.id, orderId))
 

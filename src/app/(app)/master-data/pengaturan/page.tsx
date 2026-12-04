@@ -9,6 +9,8 @@ import {
 } from "@/features/master-data/components/section-card"
 import { StoreSettingsForm } from "@/features/settings/components/store-settings-form"
 import { getStoreSettings } from "@/features/settings/queries"
+import { RincianTemplateEditor } from "@/features/shipping-fees/components/rincian-template-editor"
+import { getRincianTemplate } from "@/features/shipping-fees/queries"
 import { TemplateEditor } from "@/features/templates/components/template-editor"
 import { getTemplateSources, listTemplates } from "@/features/templates/queries"
 import { requirePageAccess } from "@/lib/auth"
@@ -32,6 +34,15 @@ export default function PengaturanPage() {
         }
       >
         <TemplatesSection />
+      </Suspense>
+      <Suspense
+        fallback={
+          <SectionCard>
+            <SectionCardSkeleton rows={6} />
+          </SectionCard>
+        }
+      >
+        <RincianSection />
       </Suspense>
     </div>
   )
@@ -79,6 +90,18 @@ async function TemplatesSection() {
       }))}
       menus={menus}
       shippingLines={shippingLines}
+    />
+  )
+}
+
+async function RincianSection() {
+  await requirePageAccess("/master-data/pengaturan")
+  const template = await getRincianTemplate()
+  return (
+    <RincianTemplateEditor
+      body={template.body}
+      custom={template.custom}
+      lastSaved={savedText(template.updatedAt, template.updatedByName)}
     />
   )
 }

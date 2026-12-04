@@ -106,7 +106,7 @@ function EditItemsForm({
     (sum, variant) => sum + (quantities[variant.id] ?? 0) * variant.price,
     0,
   )
-  const newTotal = marketplace ? order.total : menuTotal
+  const newTotal = marketplace ? order.total : menuTotal + order.shippingFee
   const paid = order.payment?.amount
   const diff = paid === undefined ? 0 : newTotal - paid
 
@@ -149,7 +149,7 @@ function EditItemsForm({
             {portions} porsi ·{" "}
             {marketplace
               ? "Total marketplace tetap"
-              : `Total sebelumnya ${formatRupiah(order.total)}`}
+              : `Total sebelumnya ${formatRupiah(order.total)}${order.shippingFee > 0 ? ` · termasuk ongkir ${formatRupiah(order.shippingFee)}` : ""}`}
           </p>
           <p className="text-lg font-bold text-brand-ink tabular-nums" data-testid="edit-total">
             {formatRupiah(newTotal)}

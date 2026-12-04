@@ -26,6 +26,8 @@ export const orderSubmitSchema = z.object({
     cardFrom: text(60),
     shippingMethod: z.union([z.literal(""), z.enum(SHIPPING_METHODS)]),
     shippingOptionId: z.union([z.literal(""), z.uuid()]).default(""),
+    area: text(64).default(""),
+    shippingFee: text(20).default(""),
     request: text(1000),
     quantities: z.record(z.uuid(), z.number().int().min(0).max(99)),
   }),

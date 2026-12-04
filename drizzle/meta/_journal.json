@@ -197,6 +197,20 @@
       "when": 1795886558362,
       "tag": "0027_shallow_slayback",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796398812897,
+      "tag": "0028_abandoned_ink",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796400007458,
+      "tag": "0029_exotic_lord_hawal",
+      "breakpoints": true
     }
   ]
 }

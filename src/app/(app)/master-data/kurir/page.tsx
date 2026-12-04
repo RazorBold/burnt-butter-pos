@@ -1,4 +1,4 @@
-import { MapPinned, Plus, Truck } from "lucide-react"
+import { MapPinned, Plus, ReceiptText, Truck } from "lucide-react"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
@@ -32,6 +32,9 @@ import { deleteShippingOption, setShippingOptionActive } from "@/features/shippi
 import { ShippingOptionFormDialog } from "@/features/shipping-options/components/shipping-option-form-dialog"
 import { shippingNote } from "@/features/shipping-options/options"
 import { listShippingOptions } from "@/features/shipping-options/queries"
+import { ShippingRatesEditor } from "@/features/shipping-fees/components/shipping-rates-editor"
+import { ShippingAreaFormDialog } from "@/features/shipping-fees/components/shipping-area-form-dialog"
+import { listShippingAreas, listShippingRates } from "@/features/shipping-fees/queries"
 
 export const metadata: Metadata = { title: "Kurir & Pengiriman" }
 
@@ -46,6 +49,11 @@ export default function KurirPage() {
       <SectionCard>
         <Suspense fallback={<SectionCardSkeleton rows={4} />}>
           <ShippingOptionSection />
+        </Suspense>
+      </SectionCard>
+      <SectionCard>
+        <Suspense fallback={<SectionCardSkeleton rows={9} />}>
+          <ShippingRateSection />
         </Suspense>
       </SectionCard>
     </div>
@@ -247,6 +255,43 @@ async function ShippingOptionSection() {
           </Table>
         </div>
       )}
+    </>
+  )
+}
+
+async function ShippingRateSection() {
+  const user = await requirePageAccess("/master-data")
+  const canEdit = CAN_MANAGE_MASTER.includes(user.role)
+  const [options, rates, areas] = await Promise.all([
+    listShippingOptions(),
+    listShippingRates(),
+    listShippingAreas(),
+  ])
+  // Pick Up tanpa ongkir; Ekspedisi khusus marketplace (ongkir dari marketplace).
+  const columns = options
+    .filter((option) => option.flow !== "pick_up" && option.flow !== "ekspedisi")
+    .map(({ id, name, isActive }) => ({ id, name, isActive }))
+
+  return (
+    <>
+      <SectionCardHeader
+        icon={ReceiptText}
+        title="Tarif Ongkir per Wilayah"
+        description="Ongkir otomatis di Input Pesanan, sesuai kategori pengiriman dan wilayah alamat."
+        actions={
+          canEdit && (
+            <ShippingAreaFormDialog
+              trigger={
+                <Button className="h-10 rounded-lg px-4 font-semibold">
+                  <Plus className="size-[18px]" aria-hidden />
+                  Tambah Wilayah
+                </Button>
+              }
+            />
+          )
+        }
+      />
+      <ShippingRatesEditor columns={columns} areas={areas} rates={rates} canEdit={canEdit} />
     </>
   )
 }

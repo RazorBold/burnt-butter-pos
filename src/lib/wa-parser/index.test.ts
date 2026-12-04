@@ -584,3 +584,38 @@ describe("parseWaOrder: Additional Birthday Box di template FO (19 Nov 2026)", (
     ])
   })
 })
+
+// Baris "Kota/Wilayah:" ditambahkan di template FO (Des 2026) sebagai dasar ongkir per wilayah.
+describe("parseWaOrder: Kota/Wilayah", () => {
+  const filled = FO1_TEMPLATE.replace("Alamat Lengkap:", "Alamat Lengkap: Jl. Jatipadang Raya 8A")
+    .replace("Kota/Wilayah:", "Kota/Wilayah: Jakarta Selatan")
+    .replace("No.Telp:", "No.Telp: 081234567890")
+
+  it("membaca kota terpisah dan menambahkannya ke akhir alamat", () => {
+    const parsed = parseWaOrder(filled, TODAY)
+    expect(parsed.city).toBe("Jakarta Selatan")
+    expect(parsed.address).toBe("Jl. Jatipadang Raya 8A, Jakarta Selatan")
+    expect(parsed.phone).toBe("081234567890")
+  })
+
+  it("kota tidak diulang bila alamat sudah menyebutnya, alamat dua baris tetap utuh", () => {
+    const text = FO1_TEMPLATE.replace(
+      "Alamat Lengkap:",
+      "Alamat Lengkap: Menara Mandiri 1\nJl. Sudirman Kav 54, Jakarta Selatan",
+    ).replace("Kota/Wilayah:", "Kota/Wilayah: jakarta selatan")
+    const parsed = parseWaOrder(text, TODAY)
+    expect(parsed.address).toBe("Menara Mandiri 1\nJl. Sudirman Kav 54, Jakarta Selatan")
+    expect(parsed.city).toBe("jakarta selatan")
+  })
+
+  it("label lain (Kota:, Wilayah:) juga terbaca; kosong tidak mengubah alamat", () => {
+    expect(parseWaOrder("Alamat: Jl. Opal 1 Blok M\nKota: Bekasi", TODAY)).toMatchObject({
+      address: "Jl. Opal 1 Blok M, Bekasi",
+      city: "Bekasi",
+    })
+    expect(parseWaOrder("Alamat: Jl. Opal 1\nWilayah: Depok", TODAY).city).toBe("Depok")
+    expect(
+      parseWaOrder(FO1_TEMPLATE.replace("Alamat Lengkap:", "Alamat Lengkap: Jl. A"), TODAY),
+    ).toMatchObject({ address: "Jl. A", city: null })
+  })
+})

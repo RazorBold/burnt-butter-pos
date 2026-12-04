@@ -242,7 +242,10 @@ export type OrderDetail = {
   status: OrderStatus
   deliveryDate: string
   request: string | null
+  /** Harga menu + ongkir (WhatsApp) atau sesuai marketplace. */
   total: number
+  /** Ongkir, sudah termasuk di `total`. */
+  shippingFee: number
   rawWaText: string | null
   senderName: string | null
   cardTo: string | null
@@ -275,6 +278,9 @@ export type OrderDetail = {
     liveTracking: boolean
     status: ShipmentStatus | null
     address: string | null
+    /** Wilayah ongkir (id shipping_areas); null = di luar daftar / data lama / dihapus. */
+    area: string | null
+    areaName: string | null
     courierId: string | null
     courierName: string | null
     slot: "09-12" | "13-17" | null
@@ -309,6 +315,7 @@ export async function getOrderDetail(orderNo: string): Promise<OrderDetail | nul
         with: {
           courier: { columns: { name: true } },
           option: { columns: { name: true, liveTracking: true } },
+          shippingArea: { columns: { name: true } },
         },
       },
       createdByProfile: { columns: { name: true } },
@@ -356,6 +363,7 @@ export async function getOrderDetail(orderNo: string): Promise<OrderDetail | nul
     deliveryDate: order.deliveryDate,
     request: order.request,
     total: order.total,
+    shippingFee: order.shippingFee,
     rawWaText: order.rawWaText,
     senderName: order.senderName,
     cardTo: order.cardTo,
@@ -384,6 +392,8 @@ export async function getOrderDetail(orderNo: string): Promise<OrderDetail | nul
       liveTracking: liveTrackingOf(order.shipment.method, order.shipment.option?.liveTracking),
       status: order.shipment.status,
       address: order.shipment.address,
+      area: order.shipment.area,
+      areaName: order.shipment.shippingArea?.name ?? null,
       courierId: order.shipment.courierId,
       courierName: order.shipment.courier?.name ?? null,
       slot: order.shipment.slot,
@@ -532,6 +542,7 @@ export async function getOrdersForExport(orderIds: string[]): Promise<OrderExpor
         trackingUrl: shipments.trackingUrl,
         request: orders.request,
         total: orders.total,
+        shippingFee: orders.shippingFee,
       })
       .from(orders)
       .innerJoin(customers, eq(customers.id, orders.customerId))

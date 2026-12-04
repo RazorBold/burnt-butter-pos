@@ -30,6 +30,8 @@ function fill(
     .replace(/- Kurir Internal.*\n/, "")
     .replace(/- Sameday.*\n/, "")
     .replace(/- Instant Prioritas.*\n/, "")
+    // "Instant Reguler" diganti nama jadi "Multiple Instant" di Master Data (3 Des 2026).
+    .replace("- Instant Reguler", "- Multiple Instant")
     .replace(
       /(Additional Birthday Box \(Rp 14\.000\)\*?: )Yes\/No/,
       `$1${values.birthdayBox ? "Yes" : "No"}`,
@@ -131,7 +133,7 @@ test.describe("Input Pesanan dari template FO1/FO2/FO3", () => {
       )
       await expect(page.getByLabel("Nama penerima")).toHaveValue(name)
       if (c.sender) await expect(page.getByLabel("Nama pengirim")).toHaveValue(c.sender)
-      await expect(page.getByRole("radio", { name: /^Instant/ }).first()).toBeChecked()
+      await expect(page.getByRole("radio", { name: /^Multiple Instant/ })).toBeChecked()
       await expect(
         page.getByRole("radiogroup", { name: "Birthday Box" }).getByRole("radio", {
           name: c.birthdayBox ? "Ya" : "Tidak",

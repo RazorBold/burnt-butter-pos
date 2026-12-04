@@ -42,6 +42,7 @@ describe("ordersToCsv", () => {
     ],
     request: null,
     total: 250000,
+    shippingFee: 25000,
     channel: "whatsapp",
     marketplaceOrderNo: null,
     note: "Add on keju",
@@ -51,10 +52,10 @@ describe("ordersToCsv", () => {
   it("baris judul lalu satu baris per pesanan, dengan CRLF", () => {
     const [header, line, end] = ordersToCsv([row]).split("\r\n")
     expect(header).toBe(
-      "No. Pesanan,Dibuat (WIB),Jenis,Tipe,Nama Customer,No. HP,Alamat,Pengirim Hadiah,Tanggal Kirim,Pengiriman,Status,Pembayaran,Dibayar Lewat,Menu,Request,Total (Rp),Sumber,No. Marketplace,Catatan,Link Lacak",
+      "No. Pesanan,Dibuat (WIB),Jenis,Tipe,Nama Customer,No. HP,Alamat,Pengirim Hadiah,Tanggal Kirim,Pengiriman,Status,Pembayaran,Dibayar Lewat,Menu,Request,Ongkir (Rp),Total (Rp),Sumber,No. Marketplace,Catatan,Link Lacak",
     )
     expect(line).toBe(
-      'BB261025001,2026-10-25 09:12,Made to Order,Hampers,Nadia Rahma,0812 3456 7890,"Jl. Melati No. 10, Cilandak",Rizky,2026-10-26,Kurir Internal,Diproses,Lunas,BCA,2x Spaghetti Classico Bologna Brulee (Large); 1x Choco Bon Bon,,250000,WhatsApp,,Add on keju,',
+      'BB261025001,2026-10-25 09:12,Made to Order,Hampers,Nadia Rahma,0812 3456 7890,"Jl. Melati No. 10, Cilandak",Rizky,2026-10-26,Kurir Internal,Diproses,Lunas,BCA,2x Spaghetti Classico Bologna Brulee (Large); 1x Choco Bon Bon,,25000,250000,WhatsApp,,Add on keju,',
     )
     expect(end).toBe("")
   })

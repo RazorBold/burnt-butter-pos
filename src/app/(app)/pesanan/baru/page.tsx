@@ -8,6 +8,7 @@ import { ORDER_CHANNELS } from "@/features/orders/constants"
 import { getOrderCatalog } from "@/features/orders/queries"
 import { listActiveShippingOptions } from "@/features/shipping-options/queries"
 import { getRenderedTemplates } from "@/features/templates/queries"
+import { listShippingAreas, listShippingRates } from "@/features/shipping-fees/queries"
 import { requirePageAccess } from "@/lib/auth"
 
 export const metadata: Metadata = { title: "Input Pesanan" }
@@ -33,10 +34,12 @@ export default function InputPesananPage({ searchParams }: PageProps<"/pesanan/b
 async function Workspace({ searchParams }: { searchParams: SearchParams }) {
   // Role yang boleh membuka /pesanan (Admin, Kasir) sama dengan CAN_INPUT_ORDER.
   await requirePageAccess("/pesanan")
-  const [catalog, shippingOptions, templates] = await Promise.all([
+  const [catalog, shippingOptions, templates, rates, areas] = await Promise.all([
     getOrderCatalog(),
     listActiveShippingOptions(),
     getRenderedTemplates(),
+    listShippingRates(),
+    listShippingAreas(),
   ])
   const { sumber } = await searchParams
   const channel = ORDER_CHANNELS.find((value) => value === sumber) ?? "whatsapp"
@@ -44,6 +47,7 @@ async function Workspace({ searchParams }: { searchParams: SearchParams }) {
     <NewOrderWorkspace
       catalog={catalog}
       shippingOptions={shippingOptions}
+      fees={{ rates, areas }}
       templates={templates}
       initialChannel={channel}
     />

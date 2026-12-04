@@ -31,7 +31,8 @@ export async function getReportOrders(from: string, to: string): Promise<ReportO
       kind: orders.kind,
       status: orders.status,
       method: shipments.method,
-      total: orders.total,
+      // Nilai pesanan = harga menu; ongkir diteruskan ke kurir, jadi tidak dihitung omzet.
+      total: sql<number>`${orders.total} - ${orders.shippingFee}`.mapWith(Number),
       customerId: orders.customerId,
       portions: portions.mapWith(Number),
     })

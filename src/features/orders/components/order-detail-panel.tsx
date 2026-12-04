@@ -10,7 +10,7 @@ import {
   UrgentBadge,
 } from "@/components/app/order-badges"
 import { Button } from "@/components/ui/button"
-import { ORDER_CHANNEL_LABEL } from "@/features/orders/constants"
+import { isMarketplace, ORDER_CHANNEL_LABEL } from "@/features/orders/constants"
 import { shippingName, type ShippingOptionChoice } from "@/features/shipping-options/options"
 import { listActiveShippingOptions } from "@/features/shipping-options/queries"
 import { DetailPanelFrame } from "@/features/orders/components/detail-panel-frame"
@@ -25,6 +25,14 @@ import { isEditable, isMenuEditable, isUrgent } from "@/features/orders/status"
 import { UrgentButton } from "@/features/orders/components/urgent-dialog"
 import { MarkPaidDialog } from "@/features/payments/components/mark-paid-dialog"
 import { listActivePaymentMethods } from "@/features/payments/queries"
+import { RincianDialog } from "@/features/shipping-fees/components/rincian-dialog"
+import type { FeeData } from "@/features/shipping-fees/fee"
+import {
+  getRincianTemplate,
+  listShippingAreas,
+  listShippingRates,
+} from "@/features/shipping-fees/queries"
+import { renderRincian } from "@/features/shipping-fees/rincian"
 import { formatRupiah, formatTanggal, formatWaktuDibuat } from "@/lib/format"
 import { formatPhone } from "@/lib/phone"
 import { photoSrc } from "@/lib/photos"
@@ -39,11 +47,14 @@ export async function OrderDetailPanel({
   orderNo: string
   closeHref: string
 }) {
-  const [order, methods, catalog, shippingOptions] = await Promise.all([
+  const [order, methods, catalog, shippingOptions, rates, areas, rincian] = await Promise.all([
     getOrderDetail(orderNo),
     listActivePaymentMethods(),
     getOrderCatalog(),
     listActiveShippingOptions(),
+    listShippingRates(),
+    listShippingAreas(),
+    getRincianTemplate(),
   ])
 
   if (!order) {
@@ -102,7 +113,7 @@ export async function OrderDetailPanel({
         )}
       </div>
 
-      <OrderInfo order={order} shippingOptions={shippingOptions} />
+      <OrderInfo order={order} shippingOptions={shippingOptions} fees={{ rates, areas }} />
       <OrderItems
         order={order}
         action={isMenuEditable(order.status) && <EditItemsDialog order={order} catalog={catalog} />}
@@ -116,6 +127,12 @@ export async function OrderDetailPanel({
               {formatRupiah(order.total)}
             </p>
           </div>
+          {order.shippingFee > 0 && (
+            <p className="text-[13px] text-text-body tabular-nums">
+              Menu {formatRupiah(order.total - order.shippingFee)} + ongkir{" "}
+              {formatRupiah(order.shippingFee)}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-text-body">
               <PaymentBadge paid={Boolean(order.payment)} />
@@ -162,6 +179,13 @@ export async function OrderDetailPanel({
               <ArrowRight aria-hidden />
             </Link>
           </Button>
+          {!isMarketplace(order.channel) && (
+            <RincianDialog
+              orderNo={order.orderNo}
+              text={rincianText(rincian.body, order)}
+              className="sm:col-span-2"
+            />
+          )}
           <Button asChild variant="outline" className="h-12 rounded-lg bg-white px-4 sm:col-span-2">
             <Link href={`/pesanan/${order.orderNo}/cetak`} target="_blank" rel="noopener">
               <Printer aria-hidden />
@@ -172,6 +196,16 @@ export async function OrderDetailPanel({
       </div>
     </DetailPanelFrame>
   )
+}
+
+/** Teks Rincian Pesanan untuk disalin ke WhatsApp customer. */
+export function rincianText(body: string, order: OrderDetail): string {
+  return renderRincian(body, {
+    items: order.items,
+    shippingName: shippingName(order.shipment.method, order.shipment.optionName),
+    shippingFee: order.shippingFee,
+    total: order.total,
+  }).text
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -187,9 +221,11 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function OrderInfo({
   order,
   shippingOptions = [],
+  fees = { rates: [], areas: [] },
 }: {
   order: OrderDetail
   shippingOptions?: ShippingOptionChoice[]
+  fees?: FeeData
 }) {
   const hasGift =
     order.type === "hampers" || order.type === "normal_hampers" || Boolean(order.senderName)
@@ -215,7 +251,7 @@ export function OrderInfo({
         <div className="flex flex-wrap justify-end gap-2">
           <OrderNoteButton orderId={order.id} orderNo={order.orderNo} note={order.note} />
           {isEditable(order.status) && (
-            <EditOrderDialog order={order} shippingOptions={shippingOptions} />
+            <EditOrderDialog order={order} shippingOptions={shippingOptions} fees={fees} />
           )}
         </div>
       </div>
@@ -232,6 +268,12 @@ export function OrderInfo({
         <Row label="Alamat">{order.shipment.address ?? "-"}</Row>
         <Row label="Tanggal Kirim">{formatTanggal(order.deliveryDate)}</Row>
         <Row label="Pengiriman">{shipping}</Row>
+        {!isMarketplace(order.channel) && order.shipment.method !== "pick_up" && (
+          <Row label="Ongkir">
+            <span className="tabular-nums">{formatRupiah(order.shippingFee)}</span>
+            {order.shipment.areaName && ` · ${order.shipment.areaName}`}
+          </Row>
+        )}
         {order.shipment.trackingUrl && order.shipment.liveTracking && (
           <Row label="Link Lacak">
             <TrackingLinkTools

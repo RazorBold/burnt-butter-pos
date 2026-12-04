@@ -20,7 +20,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { updateOrderDetails } from "@/features/orders/actions"
 import { isMarketplace, ORDER_CHANNEL_LABEL, ORDER_KIND_OPTIONS } from "@/features/orders/constants"
 import { Field, ShippingMethodPicker } from "@/features/orders/components/order-fields"
-import type { ShippingOptionChoice } from "@/features/shipping-options/options"
+import { selectedOption, type ShippingOptionChoice } from "@/features/shipping-options/options"
+import { ShippingFeeFields } from "@/features/shipping-fees/components/shipping-fee-fields"
+import { effectiveArea, type FeeData, rateFor } from "@/features/shipping-fees/fee"
 import {
   type DraftField,
   draftIssues,
@@ -39,7 +41,27 @@ const TYPE_OPTIONS = [
   { value: "normal_hampers", label: "Normal & Hampers" },
 ] as const
 
-function draftOf(order: OrderDetail): EditDraft {
+/**
+ * Ongkir tersimpan ditampilkan sebagai "diketik" kecuali sama dengan tarif wilayahnya, supaya
+ * pesanan lama (sebelum ada ongkir) tidak tiba-tiba ikut tarif saat disimpan ulang.
+ */
+function storedFee(
+  order: OrderDetail,
+  options: readonly ShippingOptionChoice[],
+  fees: FeeData,
+): string {
+  if (order.shipment.method === "pick_up") return ""
+  const option = selectedOption(options, order.shipment.method, order.shipment.optionId)
+  const area = effectiveArea(order.shipment.area ?? "", order.shipment.address ?? "", fees.areas)
+  const tariff = rateFor(fees.rates, option?.id, area)
+  return tariff === order.shippingFee ? "" : formatRupiah(order.shippingFee).replace("Rp ", "")
+}
+
+function draftOf(
+  order: OrderDetail,
+  options: readonly ShippingOptionChoice[],
+  fees: FeeData,
+): EditDraft {
   return {
     channel: order.channel,
     marketplaceOrderNo: order.marketplaceOrderNo ?? "",
@@ -57,6 +79,8 @@ function draftOf(order: OrderDetail): EditDraft {
     cardFrom: order.cardFrom ?? "",
     shippingMethod: order.shipment.method,
     shippingOptionId: order.shipment.optionId ?? "",
+    area: order.shipment.area ?? "",
+    shippingFee: storedFee(order, options, fees),
     request: order.request ?? "",
   }
 }
@@ -65,12 +89,14 @@ function draftOf(order: OrderDetail): EditDraft {
 export function EditOrderDialog({
   order,
   shippingOptions,
+  fees,
 }: {
   order: OrderDetail
   shippingOptions: ShippingOptionChoice[]
+  fees: FeeData
 }) {
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState<EditDraft>(() => draftOf(order))
+  const [draft, setDraft] = useState<EditDraft>(() => draftOf(order, shippingOptions, fees))
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({})
   const [pending, startTransition] = useTransition()
   const marketplace = isMarketplace(order.channel)
@@ -114,7 +140,7 @@ export function EditOrderDialog({
       onOpenChange={(next) => {
         setOpen(next)
         if (next) {
-          setDraft(draftOf(order))
+          setDraft(draftOf(order, shippingOptions, fees))
           setErrors({})
         }
       }}
@@ -280,8 +306,17 @@ export function EditOrderDialog({
               onChange={(method, optionId) => {
                 update("shippingMethod", method)
                 update("shippingOptionId", optionId)
+                update("shippingFee", "")
               }}
               flag={errors.shippingMethod}
+            />
+          )}
+          {!marketplace && (
+            <ShippingFeeFields
+              draft={draft}
+              options={shippingOptions}
+              fees={fees}
+              onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
             />
           )}
           <Field id="edit-request" label="Request" optional>

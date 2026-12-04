@@ -213,8 +213,13 @@ export const orders = pgTable(
     request: text("request"),
     /** Catatan staf setelah pesanan masuk, mis. add-on pembeli. Tidak mengubah total. */
     note: text("note"),
-    /** Rupiah. WhatsApp: jumlah subtotal order_items. Marketplace: diisi sesuai marketplace. */
+    /**
+     * Rupiah. WhatsApp: jumlah subtotal order_items + ongkir. Marketplace: diisi sesuai
+     * marketplace (ongkir 0).
+     */
     total: integer("total").notNull(),
+    /** Ongkir (Des 2026): dari tarif per wilayah atau diketik Admin; sudah termasuk di `total`. */
+    shippingFee: integer("shipping_fee").notNull().default(0),
     /** Teks WA asli yang ditempel saat Input Pesanan. */
     rawWaText: text("raw_wa_text"),
     /** Pesanan Hadiah: customer = penerima; pemesan dan kartu ucapan disimpan di sini. */
@@ -381,12 +386,52 @@ export const shipments = pgTable(
      */
     status: shipmentStatus("status"),
     address: text("address"),
+    /** Wilayah ongkir (shipping_areas); null = di luar daftar atau wilayahnya sudah dihapus. */
+    area: text("area").references(() => shippingAreas.id, { onDelete: "set null" }),
     addressLat: doublePrecision("address_lat"),
     addressLng: doublePrecision("address_lng"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("shipments_status_idx").on(t.status)],
+).enableRLS()
+
+/**
+ * Wilayah ongkir (Owner, Master Data › Kurir & Pengiriman, Des 2026), mis. "Jakarta Selatan".
+ * `keywords`: nama daerah/kawasan/kode pos (dipisah koma) untuk menebak wilayah dari alamat;
+ * kata yang berupa angka = awalan kode pos ("12" = 12xxx).
+ */
+export const shippingAreas = pgTable("shipping_areas", {
+  id: text("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()::text`),
+  name: text("name").notNull().unique(),
+  keywords: text("keywords").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}).enableRLS()
+
+/**
+ * Tarif ongkir per kategori pengiriman dan wilayah (Owner, Master Data › Kurir & Pengiriman,
+ * Des 2026). Tidak ada baris = belum ada tarif; ongkir diketik Admin.
+ */
+export const shippingRates = pgTable(
+  "shipping_rates",
+  {
+    optionId: uuid("option_id")
+      .notNull()
+      .references(() => shippingOptions.id, { onDelete: "cascade" }),
+    area: text("area")
+      .notNull()
+      .references(() => shippingAreas.id, { onDelete: "cascade" }),
+    fee: integer("fee").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.optionId, t.area] }),
+    check("shipping_rates_fee", sql`${t.fee} >= 0`),
+  ],
 ).enableRLS()
 
 // ── Pembayaran ──────────────────────────────────────────────────────────────
@@ -573,7 +618,7 @@ export const storeSettings = pgTable(
 
 /**
  * Template pesan WA / Olshop yang diedit Owner (Pengaturan, 19 Nov 2026). Satu baris per template
- * (fo1, fo2, fo3, olshop); belum ada baris = template bawaan. Penanda {MENU}, {PENGIRIMAN},
+ * (fo1, fo2, fo3, olshop, rincian); belum ada baris = template bawaan. Penanda {MENU}, {PENGIRIMAN},
  * {HARGA: …} diisi dari Master Data saat template disalin.
  */
 export const messageTemplates = pgTable(
@@ -584,7 +629,9 @@ export const messageTemplates = pgTable(
     updatedBy: uuid("updated_by").references(() => profiles.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
   },
-  (t) => [check("message_templates_key", sql`${t.key} in ('fo1', 'fo2', 'fo3', 'olshop')`)],
+  (t) => [
+    check("message_templates_key", sql`${t.key} in ('fo1', 'fo2', 'fo3', 'olshop', 'rincian')`),
+  ],
 ).enableRLS()
 
 // ── Relasi (untuk db.query) ─────────────────────────────────────────────────
@@ -635,6 +682,7 @@ export const orderEditLogsRelations = relations(orderEditLogs, ({ one }) => ({
 }))
 
 export const shipmentsRelations = relations(shipments, ({ one }) => ({
+  shippingArea: one(shippingAreas, { fields: [shipments.area], references: [shippingAreas.id] }),
   order: one(orders, { fields: [shipments.orderId], references: [orders.id] }),
   courier: one(couriers, { fields: [shipments.courierId], references: [couriers.id] }),
   option: one(shippingOptions, {

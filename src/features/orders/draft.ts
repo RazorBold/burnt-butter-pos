@@ -28,11 +28,16 @@ export type OrderDraft = {
   shippingMethod: ShippingMethod | ""
   /** Kategori pengiriman (Master Data); kosong = kategori pertama dari alurnya. */
   shippingOptionId: string
+  /** Wilayah ongkir (ShippingArea); kosong = ditebak dari alamat. */
+  area: string
+  /** Ongkir seperti diketik ("46.000"); kosong = dari tarif wilayah. */
+  shippingFee: string
   request: string
   quantities: Record<string, number>
 }
 
-export type DraftField = Exclude<keyof OrderDraft, "quantities" | "shippingOptionId"> | "items"
+export type DraftField =
+  Exclude<keyof OrderDraft, "quantities" | "shippingOptionId" | "area"> | "items"
 
 export const EMPTY_DRAFT: OrderDraft = {
   channel: "whatsapp",
@@ -51,6 +56,8 @@ export const EMPTY_DRAFT: OrderDraft = {
   cardFrom: "",
   shippingMethod: "",
   shippingOptionId: "",
+  area: "",
+  shippingFee: "",
   request: "",
   quantities: {},
 }

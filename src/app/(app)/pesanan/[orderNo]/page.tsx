@@ -18,7 +18,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { OrderInfo } from "@/features/orders/components/order-detail-panel"
+import { OrderInfo, rincianText } from "@/features/orders/components/order-detail-panel"
+import { isMarketplace } from "@/features/orders/constants"
+import { RincianDialog } from "@/features/shipping-fees/components/rincian-dialog"
+import {
+  getRincianTemplate,
+  listShippingAreas,
+  listShippingRates,
+} from "@/features/shipping-fees/queries"
 import { EDIT_PART_LABEL } from "@/features/orders/edit-log"
 import { OrderStatusSelect } from "@/features/orders/components/order-status-select"
 import { ORDER_STATUS_LABEL } from "@/features/orders/filters"
@@ -62,10 +69,13 @@ async function OrderDetail({ params }: Pick<PageProps<"/pesanan/[orderNo]">, "pa
   const { orderNo } = await params
   const order = await getOrderDetail(decodeURIComponent(orderNo))
   if (!order) notFound()
-  const [history, catalog, shippingOptions] = await Promise.all([
+  const [history, catalog, shippingOptions, rates, areas, rincian] = await Promise.all([
     getOrderHistory(order.id),
     getOrderCatalog(),
     listActiveShippingOptions(),
+    listShippingRates(),
+    listShippingAreas(),
+    getRincianTemplate(),
   ])
 
   return (
@@ -77,7 +87,18 @@ async function OrderDetail({ params }: Pick<PageProps<"/pesanan/[orderNo]">, "pa
         <OrderStatusBadge status={order.status} />
         <KindBadge kind={order.kind} />
         <TypeBadge type={order.type} />
-        <Button asChild variant="outline" className="ml-auto h-10 rounded-lg bg-white px-3.5">
+        {!isMarketplace(order.channel) && (
+          <RincianDialog
+            orderNo={order.orderNo}
+            text={rincianText(rincian.body, order)}
+            className="ml-auto h-10 px-3.5"
+          />
+        )}
+        <Button
+          asChild
+          variant="outline"
+          className={`h-10 rounded-lg bg-white px-3.5 ${isMarketplace(order.channel) ? "ml-auto" : ""}`}
+        >
           <Link href={`/pesanan/${order.orderNo}/cetak`} target="_blank" rel="noopener">
             <Printer aria-hidden />
             Print / PDF
@@ -95,7 +116,7 @@ async function OrderDetail({ params }: Pick<PageProps<"/pesanan/[orderNo]">, "pa
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-6">
           <div className="rounded-2xl border border-border bg-card [&>section]:border-t-0">
-            <OrderInfo order={order} shippingOptions={shippingOptions} />
+            <OrderInfo order={order} shippingOptions={shippingOptions} fees={{ rates, areas }} />
           </div>
 
           <section
@@ -164,6 +185,16 @@ async function OrderDetail({ params }: Pick<PageProps<"/pesanan/[orderNo]">, "pa
                   })}
                 </TableBody>
                 <TableFooter>
+                  {order.shippingFee > 0 && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={3} className="pl-5 text-text-body sm:pl-6">
+                        Ongkir
+                      </TableCell>
+                      <TableCell className="pr-5 text-right tabular-nums sm:pr-6">
+                        {formatRupiah(order.shippingFee)}
+                      </TableCell>
+                    </TableRow>
+                  )}
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={3} className="pl-5 font-semibold sm:pl-6">
                       Total Pembayaran

@@ -61,6 +61,11 @@ import {
   ShippingMethodPicker,
 } from "@/features/orders/components/order-fields"
 import { matchOptionByText, type ShippingOptionChoice } from "@/features/shipping-options/options"
+import {
+  draftShippingFee,
+  ShippingFeeFields,
+} from "@/features/shipping-fees/components/shipping-fee-fields"
+import type { FeeData } from "@/features/shipping-fees/fee"
 import type { TemplateKey } from "@/features/templates/render"
 import { OrderMenuPicker } from "@/features/orders/components/order-menu-picker"
 import {
@@ -139,11 +144,14 @@ function channelAfterParse(
 export function NewOrderWorkspace({
   catalog,
   shippingOptions,
+  fees,
   templates,
   initialChannel,
 }: {
   catalog: CatalogVariant[]
   shippingOptions: ShippingOptionChoice[]
+  /** Tarif ongkir per kategori + wilayah (Master Data). */
+  fees: FeeData
   /** Template siap salin dari Pengaturan (menu & pengiriman sudah terisi dari Master Data). */
   templates: Record<TemplateKey, string>
   initialChannel: OrderChannel
@@ -323,7 +331,10 @@ export function NewOrderWorkspace({
   const marketplace = isMarketplace(draft.channel)
   const isGift = draft.type === "hampers" || draft.type === "normal_hampers"
   const channelLabel = ORDER_CHANNEL_LABEL[draft.channel]
-  const shownTotal = marketplace ? (parseRupiahInput(draft.marketplaceTotal) ?? total) : total
+  const shipping = marketplace ? null : draftShippingFee(draft, shippingOptions, fees)
+  const shownTotal = marketplace
+    ? (parseRupiahInput(draft.marketplaceTotal) ?? total)
+    : total + (shipping?.fee ?? 0)
   const fieldLabel: Record<DraftField, string> = {
     channel: "Sumber",
     marketplaceOrderNo: "Nomor invoice",
@@ -340,6 +351,7 @@ export function NewOrderWorkspace({
     cardWishes: "Wishes",
     cardFrom: "From",
     shippingMethod: "Metode pengiriman",
+    shippingFee: "Ongkir",
     request: "Request",
     items: "Menu",
   }
@@ -698,9 +710,22 @@ export function NewOrderWorkspace({
                   options={shippingOptions}
                   onChange={(method, optionId) => {
                     update("shippingMethod", method)
-                    setDraft((current) => ({ ...current, shippingOptionId: optionId }))
+                    // Ganti kategori: ongkir kembali mengikuti tarif kategori baru.
+                    setDraft((current) => ({
+                      ...current,
+                      shippingOptionId: optionId,
+                      shippingFee: "",
+                    }))
                   }}
                   flag={flagFor("shippingMethod")}
+                />
+              )}
+              {!marketplace && (
+                <ShippingFeeFields
+                  draft={draft}
+                  options={shippingOptions}
+                  fees={fees}
+                  onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
                 />
               )}
               <Field id="request" label="Request" optional>
@@ -742,6 +767,14 @@ export function NewOrderWorkspace({
             <div className="min-w-0">
               <p className="text-sm text-text-body">
                 Total <span className="tabular-nums">{items}</span> porsi
+                {shipping && shipping.fee > 0 && (
+                  <>
+                    {" · "}termasuk ongkir{" "}
+                    <span className="tabular-nums" data-testid="order-shipping-fee">
+                      {formatRupiah(shipping.fee)}
+                    </span>
+                  </>
+                )}
               </p>
               <p
                 className="text-2xl font-bold text-brand-ink tabular-nums"

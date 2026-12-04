@@ -43,6 +43,7 @@ Nama Penerima:
 Nama Pengirim (Di-isi jika ada):
 No.Telp:
 Alamat Lengkap:
+Kota/Wilayah:
 
 Kartu Ucapan (Di-Isi jika ada)
 To:
@@ -70,6 +71,7 @@ Nama Penerima:
 Nama Pengirim:
 No.Telp:
 Alamat Lengkap:
+Kota/Wilayah:
 
 Kartu Ucapan (Template Christmas)
 To:
@@ -96,6 +98,7 @@ Nama Penerima:
 Nama Pengirim:
 No.Telp:
 Alamat Lengkap:
+Kota/Wilayah:
 
 Kartu Ucapan (Template Christmas)
 To:

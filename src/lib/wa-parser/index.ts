@@ -28,6 +28,8 @@ export type ParsedOrder = {
   phone: string | null
   phoneRaw: string | null
   address: string | null
+  /** Isian "Kota/Wilayah:" (untuk ongkir per wilayah). Juga ditambahkan ke akhir alamat. */
+  city: string | null
   /** "YYYY-MM-DD"; null bila kosong atau tidak bisa dibaca. */
   deliveryDate: string | null
   deliveryDateRaw: string | null
@@ -60,6 +62,7 @@ type Field =
   | "name"
   | "phone"
   | "address"
+  | "city"
   | "date"
   | "sender"
   | "cardTo"
@@ -78,6 +81,7 @@ const FIELD_LABELS: [Field, RegExp][] = [
   ["name", /^nama(\s*(lengkap|penerima|pemesan))?\b/],
   ["phone", /^(no\.?|nomor|nmr)\s*(telp|telpon|telepon|tlp|hp|wa|whatsapp)\b/],
   ["address", /^alamat(\s*lengkap)?\b/],
+  ["city", /^(kota(\s*\/\s*(wilayah|kab(upaten)?))?|wilayah|kab(upaten)?(\s*\/\s*kota)?)\b/],
   ["date", /^(tanggal|tgl\.?)\s*(kirim|pengiriman|antar)\b/],
   ["cardTo", /^to\b/],
   ["cardWishes", /^(wishes|ucapan|pesan)\b/],
@@ -381,7 +385,8 @@ export function parseWaOrder(text: string, today: string): ParsedOrder {
     name: value("name"),
     phone: normalizePhone(phoneRaw),
     phoneRaw,
-    address: value("address", "\n"),
+    address: addressWithCity(value("address", "\n"), value("city")),
+    city: value("city"),
     deliveryDate: dateRaw ? parseDeliveryDate(dateRaw, today) : null,
     deliveryDateRaw: dateRaw,
     senderName: value("sender"),
@@ -398,6 +403,17 @@ export function parseWaOrder(text: string, today: string): ParsedOrder {
     kind: kindFrom(value("kind") ?? ""),
     birthdayBox: yesNoFrom(value("birthdayBox") ?? ""),
   }
+}
+
+/**
+ * Kota/Wilayah ditambahkan ke akhir alamat supaya kurir dan lembar cetak ikut melihatnya, kecuali
+ * alamat sudah menyebutnya.
+ */
+export function addressWithCity(address: string | null, city: string | null): string | null {
+  if (!city) return address
+  if (!address) return city
+  if (address.toLowerCase().includes(city.toLowerCase())) return address
+  return `${address}, ${city}`
 }
 
 /** "Yes"/"Ya" → true, "No"/"Tidak" → false. Kosong atau "Yes/No" (belum dipilih) → null. */

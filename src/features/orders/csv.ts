@@ -30,6 +30,8 @@ export type OrderExportRow = {
   items: { menuName: string; size: "large" | "regular" | "single"; qty: number }[]
   request: string | null
   total: number
+  /** Ongkir, sudah termasuk di total. Data lama: 0. */
+  shippingFee?: number
   channel: OrderChannel
   marketplaceOrderNo: string | null
   note: string | null
@@ -64,6 +66,7 @@ const COLUMNS: [string, (row: OrderExportRow) => string | number][] = [
         .join("; "),
   ],
   ["Request", (row) => row.request ?? ""],
+  ["Ongkir (Rp)", (row) => row.shippingFee ?? 0],
   ["Total (Rp)", (row) => row.total],
   ["Sumber", (row) => ORDER_CHANNEL_LABEL[row.channel]],
   ["No. Marketplace", (row) => row.marketplaceOrderNo ?? ""],

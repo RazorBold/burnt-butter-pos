@@ -12,6 +12,7 @@ export const orderSubmitSchema = z.object({
   draft: z.object({
     channel: z.enum(ORDER_CHANNELS),
     marketplaceOrderNo: text(60),
+    pickupCode: text(60).default(""),
     marketplaceTotal: text(20),
     type: z.enum(["normal", "hampers", "normal_hampers"]),
     kind: z.enum(ORDER_KINDS),

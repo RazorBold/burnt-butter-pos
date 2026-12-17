@@ -9,6 +9,8 @@ export type OrderDraft = {
   channel: OrderChannel
   /** Hanya marketplace. */
   marketplaceOrderNo: string
+  /** Kode Pengambilan di resi marketplace; opsional, sering baru ada setelah pengiriman diatur. */
+  pickupCode: string
   /** Total sesuai marketplace, seperti diketik ("210.000"). Kosong = total dari harga menu. */
   marketplaceTotal: string
   type: OrderType
@@ -42,6 +44,7 @@ export type DraftField =
 export const EMPTY_DRAFT: OrderDraft = {
   channel: "whatsapp",
   marketplaceOrderNo: "",
+  pickupCode: "",
   marketplaceTotal: "",
   type: "normal",
   kind: "po",
@@ -69,6 +72,7 @@ export function draftFromParsed(
   return {
     ...EMPTY_DRAFT,
     marketplaceOrderNo: parsed.invoiceNo ?? "",
+    pickupCode: parsed.pickupCode ?? "",
     type: parsed.type,
     kind: parsed.kind ?? "po",
     birthdayBox: parsed.birthdayBox ?? false,

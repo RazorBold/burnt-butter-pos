@@ -34,6 +34,9 @@ describe("canAccessPath", () => {
     expect(canAccessPath("produksi", "/packaging")).toBe(true)
     expect(canAccessPath("owner", "/packaging")).toBe(true)
     expect(canAccessPath("kasir", "/packaging")).toBe(false)
+    // Tim packing (role Produksi) mencetak resi dari Packaging, tanpa akses menu Pesanan.
+    expect(canAccessPath("produksi", "/packaging/cetak")).toBe(true)
+    expect(canAccessPath("produksi", "/pesanan/cetak")).toBe(false)
   })
 
   it("Owner melihat semua menu", () => {

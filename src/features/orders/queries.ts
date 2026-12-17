@@ -14,6 +14,7 @@ import {
   lt,
   lte,
   ne,
+  not,
   or,
   sql,
 } from "drizzle-orm"
@@ -38,7 +39,13 @@ import type { OrderChannel } from "./constants"
 import type { OrderExportRow } from "./csv"
 import { liveTrackingOf } from "@/features/shipping-options/options"
 import type { OrderEditPart } from "./edit-log"
-import { addDays, type DateBasis, type OrderFilters, type OrderStatus } from "./filters"
+import {
+  addDays,
+  type DateBasis,
+  type OrderFilters,
+  type OrderStatus,
+  type PaymentState,
+} from "./filters"
 import type { DailyOrderStats } from "./kpis"
 import type { ShipmentStatus } from "./status"
 
@@ -128,6 +135,13 @@ function searchCondition(q: string | undefined) {
   )
 }
 
+/** Filter status bayar: Lunas = ada pembayaran berstatus lunas, selain itu Belum Lunas. */
+export function paymentCondition(state: PaymentState | undefined) {
+  if (!state) return undefined
+  const paid = sql`exists (select 1 from ${payments} where ${payments.orderId} = ${orders.id} and ${payments.status} = 'lunas')`
+  return state === "lunas" ? paid : not(paid)
+}
+
 /** Daftar pesanan sesuai filter, 10 per halaman, urut waktu dibuat (antrean hari itu). */
 export async function listOrders(filters: OrderFilters) {
   const db = getDb()
@@ -143,6 +157,7 @@ export async function listOrders(filters: OrderFilters) {
     filters.status ? eq(orders.status, filters.status) : undefined,
     filters.method ? eq(shipments.method, filters.method) : undefined,
     filters.channel ? eq(orders.channel, filters.channel) : undefined,
+    paymentCondition(filters.payment),
     searchCondition(filters.q),
   )
 
@@ -253,6 +268,8 @@ export type OrderDetail = {
   cardFrom: string | null
   channel: OrderChannel
   marketplaceOrderNo: string | null
+  /** Kode Pengambilan di resi marketplace. */
+  pickupCode: string | null
   birthdayBox: boolean
   note: string | null
   urgentAt: Date | null
@@ -371,6 +388,7 @@ export async function getOrderDetail(orderNo: string): Promise<OrderDetail | nul
     cardFrom: order.cardFrom,
     channel: order.channel,
     marketplaceOrderNo: order.marketplaceOrderNo,
+    pickupCode: order.pickupCode,
     birthdayBox: order.birthdayBox,
     note: order.note,
     urgentAt: order.urgentAt,

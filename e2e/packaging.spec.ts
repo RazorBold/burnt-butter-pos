@@ -207,6 +207,43 @@ test.describe("Packaging", () => {
     expect(width).toBeLessThanOrEqual(page.viewportSize()!.width)
   })
 
+  test("Produksi mencetak resi satuan dan semua dari Packaging", async ({ page }, info) => {
+    test.skip(
+      !produksiEmail || info.project.name !== "desktop",
+      "butuh E2E_PRODUKSI_EMAIL, desktop saja",
+    )
+    code = `${Date.now()}`
+    const date = farDate(code)
+    await seedQaOrders(code, 2, 0, {
+      deliveryDate: date,
+      plan: [
+        { status: "siap_packing", method: "instant" },
+        { status: "siap_packing", method: "pick_up" },
+      ],
+    })
+    await login(page, produksiEmail!, `/packaging?tanggal=${date}`)
+    // Dialog print otomatis dimatikan di tab baru supaya test tidak tertahan.
+    await page.context().addInitScript(() => {
+      window.print = () => {}
+    })
+    for (const [link, sheets] of [
+      [`Cetak resi QA${code}01`, 1],
+      ["Cetak semua resi: Menunggu packing", 2],
+    ] as const) {
+      const [sheet] = await Promise.all([
+        page.context().waitForEvent("page"),
+        page.getByRole("link", { name: link }).click(),
+      ])
+      await expect(sheet).toHaveURL(/\/packaging\/cetak\?no=/)
+      await expect(sheet.getByRole("article")).toHaveCount(sheets)
+      await expect(sheet.getByText(/Rp/)).toHaveCount(0)
+      await sheet.close()
+    }
+    // Menu Pesanan tetap tertutup untuk Produksi.
+    await page.goto(`/pesanan/cetak?no=QA${code}01`)
+    await expectAccessDenied(page)
+  })
+
   test("Produksi bisa membuka Packaging; Kasir tidak", async ({ page, browser }, info) => {
     test.skip(
       !produksiEmail || !kasirEmail || info.project.name !== "desktop",

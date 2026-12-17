@@ -76,6 +76,16 @@ export function OrderPrintSheet({
         </div>
       </header>
 
+      {/* Dicocokkan dengan kurir marketplace saat ambil paket, jadi dibuat paling mudah dibaca. */}
+      {order.pickupCode && (
+        <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 rounded-md border-2 border-text-strong px-4 py-2">
+          <span className="text-[16px] font-bold">Kode Pengambilan</span>
+          <span className="text-[26px] leading-tight font-extrabold tracking-[0.08em] break-all">
+            {order.pickupCode}
+          </span>
+        </p>
+      )}
+
       <dl className="mt-4 grid grid-cols-2 gap-3 rounded-md bg-card px-4 py-3 sm:grid-cols-4 print:grid-cols-4">
         <Fact label="Status">{ORDER_STATUS_LABEL[order.status]}</Fact>
         <Fact label="Jenis">{ORDER_KIND_LABEL[order.kind]}</Fact>

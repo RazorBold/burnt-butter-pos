@@ -10,6 +10,7 @@ import {
   OrderNoteLine,
   OrderStatusBadge,
   KindBadge,
+  PaymentBadge,
   TypeBadge,
 } from "@/components/app/order-badges"
 import { PAGE_CONTAINER, PageHeader } from "@/components/app/page-header"
@@ -146,7 +147,8 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
     filters.type ||
     filters.status ||
     filters.method ||
-    filters.channel,
+    filters.channel ||
+    filters.payment,
   )
   const rangeDates = singleDay
     ? filters.from === today
@@ -290,6 +292,7 @@ async function OrderList({ searchParams }: { searchParams: SearchParams }) {
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {formatRupiah(order.total)}
+                          <PaymentBadge paid={order.paid} className="mt-1 ml-auto flex w-fit" />
                         </TableCell>
                         <TableCell>
                           <OrderStatusBadge status={order.status} />

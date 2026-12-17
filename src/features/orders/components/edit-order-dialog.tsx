@@ -65,6 +65,7 @@ function draftOf(
   return {
     channel: order.channel,
     marketplaceOrderNo: order.marketplaceOrderNo ?? "",
+    pickupCode: order.pickupCode ?? "",
     marketplaceTotal: formatRupiah(order.total).replace("Rp ", ""),
     type: order.type,
     kind: order.kind,
@@ -182,6 +183,14 @@ export function EditOrderDialog({
                   onChange={(event) => update("marketplaceOrderNo", event.target.value)}
                   maxLength={60}
                   className="tabular-nums"
+                />
+              </Field>
+              <Field id="edit-pickupCode" label="Kode pengambilan" optional>
+                <Input
+                  value={draft.pickupCode}
+                  onChange={(event) => update("pickupCode", event.target.value)}
+                  placeholder="Contoh: 6AXK"
+                  maxLength={60}
                 />
               </Field>
               <Field

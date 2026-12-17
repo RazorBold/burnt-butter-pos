@@ -25,6 +25,7 @@ import {
   ORDER_STATUS_LABEL,
   ORDER_STATUSES,
   ORDER_TYPE_LABEL,
+  PAYMENT_FILTER_OPTIONS,
 } from "@/features/orders/filters"
 import { useDebouncedQuery, useUrlFilters } from "@/hooks/use-url-filters"
 import type { SortOrder } from "@/lib/sort"
@@ -35,7 +36,7 @@ const ALL = "semua"
 const BASIS_LABEL: Record<DateBasis, string> = { dibuat: "Tgl Pesan", kirim: "Tgl Kirim" }
 
 /**
- * Filter Daftar Pesanan (03-pesanan.png): cari, rentang tanggal, jenis, tipe, status, pengiriman, Reset.
+ * Filter Daftar Pesanan (03-pesanan.png): cari, rentang tanggal, jenis, tipe, status, pengiriman, status bayar, Reset.
  * Semua disimpan di URL. `from`/`to` adalah rentang yang sedang dipakai server (default hari ini).
  * Tombol "Tgl Pesan / Tgl Kirim" memilih dasar rentang tanggal (?tgl=kirim).
  */
@@ -64,6 +65,7 @@ export function OrderFilters({
     "status",
     "kirim",
     "sumber",
+    "bayar",
     "urut",
   ].some((key) => current.has(key))
 
@@ -187,6 +189,7 @@ export function OrderFilters({
         ORDER_STATUSES.map((status) => [status, ORDER_STATUS_LABEL[status]]),
         "sm:w-[135px]",
       )}
+      {select("bayar", "Semua Pembayaran", PAYMENT_FILTER_OPTIONS, "sm:w-[175px]")}
       <SortToggle value={sort} />
       <Button
         type="button"
@@ -204,6 +207,7 @@ export function OrderFilters({
             tipe: null,
             kirim: null,
             status: null,
+            bayar: null,
             urut: null,
           })
         }}

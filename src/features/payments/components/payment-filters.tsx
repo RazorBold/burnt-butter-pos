@@ -13,7 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { PAYMENT_STATE_LABEL, PAYMENT_STATES } from "@/features/payments/filters"
+import { PAYMENT_STATES } from "@/features/orders/filters"
+import { PAYMENT_STATE_LABEL } from "@/features/payments/filters"
 import type { ActivePaymentMethod } from "@/features/payments/queries"
 import { useDebouncedQuery, useUrlFilters } from "@/hooks/use-url-filters"
 import type { SortOrder } from "@/lib/sort"

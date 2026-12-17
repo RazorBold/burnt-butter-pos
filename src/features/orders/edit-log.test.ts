@@ -22,6 +22,7 @@ const base: DetailSnapshot = {
   cardWishes: null,
   cardFrom: null,
   marketplaceOrderNo: null,
+  pickupCode: null,
   total: 100_000,
 }
 

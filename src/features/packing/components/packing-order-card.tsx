@@ -11,10 +11,12 @@ import {
   Phone,
   Package,
   PackageCheck,
+  Printer,
   StickyNote,
   Truck,
   Undo2,
 } from "lucide-react"
+import Link from "next/link"
 import { useTransition } from "react"
 import { toast } from "sonner"
 
@@ -23,6 +25,7 @@ import {
   InvoiceNo,
   KindBadge,
   OrderStatusBadge,
+  PickupCode,
   UrgentBadge,
 } from "@/components/app/order-badges"
 import { isUrgent } from "@/features/orders/status"
@@ -32,6 +35,7 @@ import { packOrder, unpackOrder } from "@/features/packing/actions"
 import type { PackagingUse } from "@/features/packing/needs"
 import type { PackingOrder, PackingPackaging } from "@/features/packing/queries"
 import { requestHasCard } from "@/features/packing/filters"
+import { packingPrintHref } from "@/features/packing/print"
 import { formatJam, formatWaktuDibuat, toJakartaDateString } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -95,6 +99,7 @@ export function PackingOrderCard({
             {order.senderName && ` (dari ${order.senderName})`}
           </p>
           <InvoiceNo no={order.marketplaceOrderNo} className="mt-0.5" />
+          <PickupCode code={order.pickupCode} className="mt-0.5" />
           <p
             data-testid="packing-created-at"
             className="mt-1 flex items-center gap-1 text-[13px] font-semibold text-text-strong tabular-nums"
@@ -247,9 +252,10 @@ export function PackingOrderCard({
         </p>
       )}
 
-      {canEdit && (waiting || order.status === "siap_kirim") && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          {waiting ? (
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+        {canEdit &&
+          (waiting || order.status === "siap_kirim") &&
+          (waiting ? (
             <>
               <Button
                 size="sm"
@@ -291,9 +297,25 @@ export function PackingOrderCard({
               )}
               Batal packing
             </Button>
-          )}
-        </div>
-      )}
+          ))}
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="ml-auto h-9 rounded-lg bg-white px-3"
+        >
+          <Link
+            href={packingPrintHref([order.orderNo])}
+            target="_blank"
+            rel="noopener"
+            prefetch={false}
+            aria-label={`Cetak resi ${order.orderNo}`}
+          >
+            <Printer aria-hidden />
+            Cetak resi
+          </Link>
+        </Button>
+      </div>
     </article>
   )
 }

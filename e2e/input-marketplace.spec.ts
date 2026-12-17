@@ -93,10 +93,9 @@ test.describe("Input Pesanan marketplace", () => {
     const no = `QA-SHP-${stamp}`
     const name = `QA Customer ${stamp}`
     const date = farDate()
-    const text = olshopText({ marketplace: "Shopee", no, name, date }).replace(
-      "Birthday Box: Yes/No",
-      "Birthday Box: Yes",
-    )
+    const text = olshopText({ marketplace: "Shopee", no, name, date })
+      .replace("Birthday Box: Yes/No", "Birthday Box: Yes")
+      .replace("Kode Pengambilan:", "Kode Pengambilan: 6AXK")
 
     await loginAs(page, admin.email!, admin.password!, "/pesanan/baru?sumber=shopee")
     // Olshop tidak meminta kurir atau resi.
@@ -107,6 +106,7 @@ test.describe("Input Pesanan marketplace", () => {
     await expect(page.getByText(/^Terbaca 3 dari 3 isian wajib\./)).toBeVisible()
     await pickMenus(page, { "Choco Bon Bon": 1 })
     await expect(page.getByLabel("Nomor invoice")).toHaveValue(no)
+    await expect(page.getByLabel(/^Kode pengambilan/)).toHaveValue("6AXK")
     await expect(
       page.getByRole("radiogroup", { name: "Birthday Box" }).getByRole("radio", { name: "Ya" }),
     ).toHaveAttribute("aria-checked", "true")
@@ -133,6 +133,13 @@ test.describe("Input Pesanan marketplace", () => {
       payments: 1,
       shipment_status: null,
     })
+
+    // Kode pengambilan ikut tercetak di resi.
+    await page.addInitScript(() => {
+      window.print = () => {}
+    })
+    await page.goto(`/packaging/cetak?no=${orderNo}`)
+    await expect(page.getByRole("article")).toContainText(/Kode Pengambilan\s*6AXK/)
 
     // Nomor invoice yang sama ditolak.
     await page.goto("/pesanan/baru?sumber=shopee")

@@ -79,7 +79,14 @@ describe("parseShipmentFilters", () => {
   it("membaca semua filter", () => {
     expect(
       parseShipmentFilters(
-        { tanggal: "2026-10-26", tab: "jalan", metode: "instant", status: "dikirim", hal: "2" },
+        {
+          tanggal: "2026-10-26",
+          tab: "jalan",
+          metode: "instant",
+          status: "dikirim",
+          bayar: "lunas",
+          hal: "2",
+        },
         "2026-10-25",
       ),
     ).toMatchObject({
@@ -87,6 +94,7 @@ describe("parseShipmentFilters", () => {
       tab: "jalan",
       method: "instant",
       state: "dikirim",
+      payment: "lunas",
       page: 2,
     })
   })

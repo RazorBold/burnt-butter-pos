@@ -1,10 +1,24 @@
 import "server-only"
 
-import { and, asc, count, eq, ilike, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm"
 
 import { getDb } from "@/db"
-import { couriers, orders, shipments, shippingOptions } from "@/db/schema"
+import { couriers, orders, payments, shipments, shippingOptions } from "@/db/schema"
 import type { OrderStatus } from "@/features/orders/filters"
+import { paymentCondition } from "@/features/orders/queries"
 import type { ShipmentStatus } from "@/features/orders/status"
 import type { OrderType, ShippingMethod } from "@/lib/wa-parser"
 
@@ -34,6 +48,8 @@ export type ShipmentRow = {
   urgentNote: string | null
   slot: DeliverySlot | null
   status: ShipmentStatus | null
+  /** Sudah ada pembayaran Lunas. */
+  paid: boolean
 }
 
 function tabCondition(tab: ShipmentTab): SQL | undefined {
@@ -57,13 +73,14 @@ function stateCondition(state: ShipmentState | undefined) {
   return state === "belum_siap" ? isNull(shipments.status) : eq(shipments.status, state)
 }
 
-/** Pesanan (tidak dibatalkan) yang dikirim pada tanggal ini, beserta filter metode & kurir. */
+/** Pesanan (tidak dibatalkan) yang dikirim pada tanggal ini, beserta filter metode, kurir, dan status bayar. */
 function baseWhere(filters: ShipmentFilters) {
   return and(
     eq(orders.deliveryDate, filters.date),
     ne(orders.status, "dibatalkan"),
     filters.method ? eq(shipments.method, filters.method) : undefined,
     filters.courierId ? eq(shipments.courierId, filters.courierId) : undefined,
+    paymentCondition(filters.payment),
     searchCondition(filters.q),
   )
 }
@@ -125,11 +142,13 @@ export async function listShipments(filters: ShipmentFilters) {
       urgentNote: orders.urgentNote,
       slot: shipments.slot,
       status: shipments.status,
+      paid: isNotNull(payments.id).mapWith(Boolean),
     })
     .from(orders)
     .innerJoin(shipments, eq(shipments.orderId, orders.id))
     .leftJoin(couriers, eq(couriers.id, shipments.courierId))
     .leftJoin(shippingOptions, eq(shippingOptions.id, shipments.optionId))
+    .leftJoin(payments, and(eq(payments.orderId, orders.id), eq(payments.status, "lunas")))
     .where(where)
     .orderBy(asc(orders.createdAt), asc(orders.orderNo))
     .limit(SHIPMENT_PAGE_SIZE)

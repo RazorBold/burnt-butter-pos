@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { KpiCard, KpiCardSkeleton } from "@/components/app/kpi-card"
-import { InvoiceNo, OrderNoteLine } from "@/components/app/order-badges"
+import { InvoiceNo, OrderNoteLine, PaymentBadge } from "@/components/app/order-badges"
 import { PAGE_CONTAINER } from "@/components/app/page-header"
 import { SelectAllHead } from "@/components/app/row-selection"
 import {
@@ -101,6 +101,8 @@ function listParams(filters: Filters, today: string, page?: number) {
     metode: filters.method,
     kurir: filters.courierId,
     status: filters.state,
+    bayar: filters.payment,
+    q: filters.q,
     hal: page && page > 1 ? String(page) : undefined,
   }
 }
@@ -280,6 +282,7 @@ async function ShipmentList({ searchParams }: { searchParams: SearchParams }) {
                         </TableCell>
                         <TableCell>
                           <ShipmentStatusBadge state={stateOf(row.status)} />
+                          <PaymentBadge paid={row.paid} className="mt-1 flex w-fit" />
                         </TableCell>
                         <TableCell className="pr-4">
                           <div className="flex items-center justify-end gap-1.5">

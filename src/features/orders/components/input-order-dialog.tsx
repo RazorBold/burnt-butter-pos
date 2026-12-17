@@ -101,7 +101,7 @@ export function InputOrderDialog({
             </p>
             <p className="mt-0.5 text-sm text-text-body">
               {marketplace
-                ? "Tempel template Olshop yang sudah diisi: marketplace, tanggal pengiriman, nama penerima, nomor invoice, dan menu. Pesanan otomatis tercatat Lunas."
+                ? "Tempel template Olshop yang sudah diisi: marketplace, tanggal pengiriman, nama penerima, nomor invoice, kode pengambilan, dan menu. Pesanan otomatis tercatat Lunas."
                 : "Salin pesan pesanan dari WhatsApp, lalu tempel di sini. Sistem akan membaca dan mengisi form secara otomatis."}
             </p>
           </div>
@@ -116,7 +116,7 @@ export function InputOrderDialog({
           onChange={(event) => setText(event.target.value)}
           placeholder={
             marketplace
-              ? "Marketplace: Shopee\nTanggal pengiriman: …\nNama Penerima: …\nNomor Invoice: …"
+              ? "Marketplace: Shopee\nTanggal pengiriman: …\nNama Penerima: …\nNomor Invoice: …\nKode Pengambilan: …"
               : "Tempel pesan pesanan dari WhatsApp di sini…"
           }
           className="mt-5 max-h-[40dvh] min-h-[200px] resize-y rounded-xl bg-white p-4 text-[15px] sm:min-h-[340px]"

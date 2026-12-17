@@ -2,7 +2,7 @@
 // Fungsi murni: tidak tahu soal database. Nama menu dicocokkan ke katalog di tempat lain.
 //
 // Template Olshop (Shopee/Tokopedia): "Marketplace:", "Tanggal pengiriman:", "Nama Penerima:",
-// "Nomor Invoice:", menu, lalu "Jika ada notes/request tambahan:" di bawah menu.
+// "Nomor Invoice:", "Kode Pengambilan:", menu, lalu "Jika ada notes/request tambahan:" di bawah menu.
 //
 // Template (lihat test): label "Nama Lengkap:" / "Nama Penerima:", "No.Telp:", "Alamat Lengkap:",
 // "Tanggal kirim:", "Nama Pengirim:", kartu ucapan "To:/Wishes:/From:", "Pilih Metode
@@ -52,6 +52,8 @@ export type ParsedOrder = {
   marketplace: ParsedMarketplace | null
   /** Nomor invoice / no. pesanan marketplace. */
   invoiceNo: string | null
+  /** Kode Pengambilan dari resi marketplace; null bila kosong atau hanya "-". */
+  pickupCode: string | null
   /** Dari label "Jenis Pesanan"; null bila kosong atau semua pilihan masih tertulis. */
   kind: OrderKind | null
   /** Dari label "Birthday Box: Yes/No"; null bila kosong atau keduanya masih tertulis. */
@@ -71,6 +73,7 @@ type Field =
   | "request"
   | "marketplace"
   | "invoice"
+  | "pickupCode"
   | "kind"
   | "boxType"
   | "birthdayBox"
@@ -89,6 +92,7 @@ const FIELD_LABELS: [Field, RegExp][] = [
   ["request", /^(jika\s*ada\s*)?(notes?\s*\/?\s*)?request\b|^(jika\s*ada\s*)?notes?\b/],
   ["marketplace", /^marketplace\b/],
   ["invoice", /^(no\.?|nomor|nmr)\s*(invoice|inv|pesanan|order)\b/],
+  ["pickupCode", /^kode\s*(pengambilan|pick\s*-?\s*up|ambil)\b/],
   ["kind", /^jenis(\s*(pesanan|order))?\b/],
   ["boxType", /^(tipe\s*box|tipe\s*pesanan|tipe)\b/],
   ["birthdayBox", /^(additional\s*)?birthday\s*box\b/],
@@ -400,6 +404,7 @@ export function parseWaOrder(text: string, today: string): ParsedOrder {
     isMarketplace,
     marketplace: marketplaceFrom(value("marketplace") ?? ""),
     invoiceNo: value("invoice"),
+    pickupCode: value("pickupCode")?.replace(/^[-–—]+$/, "") || null,
     kind: kindFrom(value("kind") ?? ""),
     birthdayBox: yesNoFrom(value("birthdayBox") ?? ""),
   }

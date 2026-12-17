@@ -31,6 +31,8 @@ export type PackingOrder = {
   birthdayBox: boolean
   /** No. invoice Shopee/Tokopedia; selalu tampil di kartu Packaging. */
   marketplaceOrderNo: string | null
+  /** Kode Pengambilan di resi marketplace, dicocokkan dengan kurir saat ambil paket. */
+  pickupCode: string | null
   /** Sumber pesanan: WhatsApp, Shopee, Tokopedia. */
   channel: OrderChannel
   customerName: string
@@ -139,6 +141,7 @@ export async function listPackingOrders(
     birthdayBox: row.birthdayBox,
     channel: row.channel,
     marketplaceOrderNo: row.marketplaceOrderNo,
+    pickupCode: row.pickupCode,
     customerName: row.customerName,
     senderName: row.senderName,
     phone: row.customer?.phone ?? null,

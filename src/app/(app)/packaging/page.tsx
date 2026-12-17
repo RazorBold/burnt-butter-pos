@@ -1,15 +1,18 @@
-import { ChefHat, PackageCheck, PackageOpen } from "lucide-react"
+import { ChefHat, PackageCheck, PackageOpen, Printer } from "lucide-react"
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Suspense } from "react"
 
 import { DeliveryDatePicker } from "@/components/app/delivery-date-picker"
 import { KpiCard, KpiCardSkeleton } from "@/components/app/kpi-card"
 import { PAGE_CONTAINER, PageHeader } from "@/components/app/page-header"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PACKED_STATUSES, urgentFirst } from "@/features/orders/status"
 import { PackingFiltersBar } from "@/features/packing/components/packing-filters"
 import { PackingOrderCard } from "@/features/packing/components/packing-order-card"
 import { filterPackingOrders, parsePackingFilters } from "@/features/packing/filters"
+import { packingPrintBatches } from "@/features/packing/print"
 import { listPackingOrders, listPackingPackagings } from "@/features/packing/queries"
 import { CAN_PACK } from "@/lib/access"
 import { requirePageAccess } from "@/lib/auth"
@@ -110,6 +113,32 @@ async function Packing({
                       {column.list.length}
                     </span>
                   </h3>
+                  {column.list.length > 1 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {packingPrintBatches(column.list.map((order) => order.orderNo)).map(
+                        (batch) => (
+                          <Button
+                            key={batch.href}
+                            asChild
+                            size="sm"
+                            variant="outline"
+                            className="h-9 rounded-lg bg-white px-3"
+                          >
+                            <Link
+                              href={batch.href}
+                              target="_blank"
+                              rel="noopener"
+                              prefetch={false}
+                              aria-label={`${batch.label}: ${column.label}`}
+                            >
+                              <Printer aria-hidden />
+                              {batch.label}
+                            </Link>
+                          </Button>
+                        ),
+                      )}
+                    </div>
+                  )}
                   {column.list.length === 0 ? (
                     <p className="mt-3 text-sm text-text-body">
                       {column.key === "menunggu" && cooking > 0

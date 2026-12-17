@@ -1,4 +1,4 @@
-// Filter Daftar Pesanan dari URL (?q=&tgl=&dari=&sampai=&jenis=&tipe=&status=&kirim=&sumber=&hal=).
+// Filter Daftar Pesanan dari URL (?q=&tgl=&dari=&sampai=&jenis=&tipe=&status=&kirim=&sumber=&bayar=&hal=).
 // Murni supaya bisa dipakai di server dan diuji.
 
 import type { OrderKind, OrderType, ShippingMethod } from "@/lib/wa-parser"
@@ -35,6 +35,16 @@ export const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   normal_hampers: "Normal & Hampers",
 }
 
+/** Status bayar (?bayar=) di Pesanan, Pengiriman, dan Pembayaran. */
+export const PAYMENT_STATES = ["belum", "lunas"] as const
+export type PaymentState = (typeof PAYMENT_STATES)[number]
+
+/** Pilihan filter "Status bayar" di Pesanan dan Pengiriman. */
+export const PAYMENT_FILTER_OPTIONS: [PaymentState, string][] = [
+  ["lunas", "Lunas"],
+  ["belum", "Belum Lunas"],
+]
+
 /** Dasar rentang tanggal: waktu pesanan dibuat (default) atau tanggal kirim (?tgl=kirim). */
 export const DATE_BASES = ["dibuat", "kirim"] as const
 export type DateBasis = (typeof DATE_BASES)[number]
@@ -50,6 +60,7 @@ export type OrderFilters = {
   status?: OrderStatus
   method?: ShippingMethod
   channel?: OrderChannel
+  payment?: PaymentState
   sort: SortOrder
   page: number
 }
@@ -105,6 +116,7 @@ export function parseOrderFilters(params: Params, today: string): OrderFilters {
     status: pick(ORDER_STATUSES, one("status")),
     method: pick(SHIPPING_METHODS, one("kirim")),
     channel: pick(ORDER_CHANNELS, one("sumber")),
+    payment: pick(PAYMENT_STATES, one("bayar")),
     sort: parseSortOrder(params),
     page: Number.isInteger(page) && page > 0 ? page : 1,
   }
@@ -132,6 +144,7 @@ export function filterParams(
     status: filters.status,
     kirim: filters.method,
     sumber: filters.channel,
+    bayar: filters.payment,
     urut: sortParam(filters.sort),
   }
 }

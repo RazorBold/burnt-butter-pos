@@ -1,11 +1,8 @@
 // Filter halaman Pembayaran dari URL (?q=&dari=&sampai=&bayar=&metode=&hal=).
 // Cari, rentang tanggal, dan halaman sama dengan Daftar Pesanan.
 
-import { parseOrderFilters } from "@/features/orders/filters"
+import { parseOrderFilters, PAYMENT_STATES, type PaymentState } from "@/features/orders/filters"
 import { type SortOrder, sortParam } from "@/lib/sort"
-
-export const PAYMENT_STATES = ["belum", "lunas"] as const
-export type PaymentState = (typeof PAYMENT_STATES)[number]
 
 export const PAYMENT_STATE_LABEL: Record<PaymentState, string> = {
   belum: "Belum bayar",

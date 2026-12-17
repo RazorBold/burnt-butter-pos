@@ -10,7 +10,7 @@ import {
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { InvoiceNo } from "@/components/app/order-badges"
+import { InvoiceNo, PickupCode } from "@/components/app/order-badges"
 import {
   ShipmentStatusBadge,
   ShippingMethodLabel,
@@ -118,6 +118,7 @@ export async function ShipmentDetailPanel({
             {order.customer.name}
             {order.senderName && <span className="text-text-body"> (dari {order.senderName})</span>}
             <InvoiceNo no={order.marketplaceOrderNo} className="mt-0.5" />
+            <PickupCode code={order.pickupCode} className="mt-0.5" />
           </InfoRow>
           {order.customer.phone && (
             <InfoRow icon={Phone}>

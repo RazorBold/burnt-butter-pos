@@ -76,6 +76,43 @@ test.describe("Daftar Pesanan", () => {
     await expect(page.getByLabel("Cari nama, no. pesanan, atau no. telp")).toHaveValue("")
   })
 
+  test("filter status pembayaran di Pesanan dan Pengiriman", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "cukup sekali, di desktop")
+    code = `${Date.now()}`
+    const no = (n: number) => `QA${code}${String(n).padStart(2, "0")}`
+    const date = new Date(Date.now() + (2400 + (Number(code) % 100)) * 86_400_000)
+      .toISOString()
+      .slice(0, 10)
+    await seedQaOrders(code, 3, 0, {
+      deliveryDate: date,
+      plan: [
+        { status: "siap_kirim", method: "instant", paid: true },
+        { status: "baru", method: "instant" },
+        { status: "siap_kirim", method: "pick_up", paid: true },
+      ],
+    })
+    for (const path of [`/pesanan?q=${code}`, `/pengiriman?tanggal=${date}&q=${code}`]) {
+      await login(page, admin.email!, path)
+      await expect(dataRows(page)).toHaveCount(3)
+
+      await page.getByRole("combobox", { name: "Semua Pembayaran" }).click()
+      await page.getByRole("option", { name: "Lunas", exact: true }).click()
+      await expect(page).toHaveURL(/bayar=lunas/)
+      await expect(dataRows(page)).toHaveCount(2)
+      await expect(dataRows(page).getByText("Lunas", { exact: true })).toHaveCount(2)
+
+      await page.getByRole("combobox", { name: "Semua Pembayaran" }).click()
+      await page.getByRole("option", { name: "Belum Lunas" }).click()
+      await expect(page).toHaveURL(/bayar=belum/)
+      await expect(dataRows(page)).toHaveCount(1)
+      await expect(dataRows(page).first()).toContainText(no(2))
+      await expect(dataRows(page).getByText("Belum bayar")).toBeVisible()
+
+      await page.getByRole("button", { name: "Reset" }).click()
+      await expect(page).not.toHaveURL(/bayar=/)
+    }
+  })
+
   test("Kasir bisa membuka Daftar Pesanan", async ({ page }, info) => {
     test.skip(!kasirEmail || info.project.name !== "desktop", "butuh E2E_KASIR_EMAIL, desktop saja")
     await login(page, kasirEmail!, "/pesanan")

@@ -33,6 +33,7 @@ describe("parseOrderFilters", () => {
           status: "siap_kirim",
           kirim: "pick_up",
           sumber: "whatsapp",
+          bayar: "belum",
           hal: "3",
         },
         TODAY,
@@ -47,6 +48,7 @@ describe("parseOrderFilters", () => {
       status: "siap_kirim",
       method: "pick_up",
       channel: "whatsapp",
+      payment: "belum",
       sort: "terlama",
       page: 3,
     })
@@ -60,6 +62,7 @@ describe("parseOrderFilters", () => {
         status: "hilang",
         kirim: "kapal",
         sumber: "tiktok",
+        bayar: "dp",
         hal: "-2",
         dari: "2026-02-30",
       },
@@ -71,6 +74,7 @@ describe("parseOrderFilters", () => {
       status: undefined,
       method: undefined,
       channel: undefined,
+      payment: undefined,
       page: 1,
     })
     expect(parsed.from).toBe(TODAY)
@@ -108,6 +112,12 @@ describe("previousRange dan filterParams", () => {
       from: "2026-08-31",
       to: "2026-09-30",
     })
+  })
+
+  it("status bayar ikut di URL, termasuk saat pindah halaman", () => {
+    const filters = parseOrderFilters({ bayar: "lunas" }, TODAY)
+    expect(filters.payment).toBe("lunas")
+    expect(filterParams(filters, TODAY).bayar).toBe("lunas")
   })
 
   it("rentang hari ini tidak ditulis ke URL", () => {

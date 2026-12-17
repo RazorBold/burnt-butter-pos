@@ -126,6 +126,7 @@ Pilihan Menu *(mohon meng-isi jumlah)*:
 Tanggal pengiriman:
 Nama Penerima:
 Nomor Invoice:
+Kode Pengambilan:
 Birthday Box: Yes/No
 
 Pilihan Menu (mohon meng-isi jumlah):

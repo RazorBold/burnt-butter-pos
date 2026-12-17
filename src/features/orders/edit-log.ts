@@ -30,6 +30,7 @@ export type DetailSnapshot = {
   cardWishes: string | null
   cardFrom: string | null
   marketplaceOrderNo: string | null
+  pickupCode: string | null
   total: number
 }
 
@@ -75,6 +76,9 @@ export function describeDetailChanges(before: DetailSnapshot, after: DetailSnaps
     changes.push(
       `No. invoice: ${short(before.marketplaceOrderNo)} → ${short(after.marketplaceOrderNo)}`,
     )
+  }
+  if (diff("pickupCode")) {
+    changes.push(`Kode pengambilan: ${short(before.pickupCode)} → ${short(after.pickupCode)}`)
   }
   if (diff("total")) {
     changes.push(`Total: ${formatRupiah(before.total)} → ${formatRupiah(after.total)}`)

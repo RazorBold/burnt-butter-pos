@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { SHIPPING_METHOD_LABEL, SHIPPING_METHODS } from "@/features/orders/constants"
+import { PAYMENT_FILTER_OPTIONS } from "@/features/orders/filters"
 import {
   SHIPMENT_STATE_LABEL,
   SHIPMENT_STATES,
@@ -42,7 +43,7 @@ export function ShipmentFilters({
 }) {
   const { current, update, pending } = useUrlFilters()
   const [query, setQuery] = useDebouncedQuery(current, update)
-  const hasFilters = ["tanggal", "tab", "metode", "kurir", "status", "q"].some((key) =>
+  const hasFilters = ["tanggal", "tab", "metode", "kurir", "status", "bayar", "q"].some((key) =>
     current.has(key),
   )
 
@@ -51,7 +52,7 @@ export function ShipmentFilters({
       value={current.get(key) ?? ALL}
       onValueChange={(value) => update({ [key]: value === ALL ? null : value })}
     >
-      <SelectTrigger aria-label={label} className="h-10! w-full rounded-lg bg-white sm:w-[170px]">
+      <SelectTrigger aria-label={label} className="h-10! w-full rounded-lg bg-white sm:w-[190px]">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -126,12 +127,21 @@ export function ShipmentFilters({
           "Semua Status",
           SHIPMENT_STATES.map((state) => [state, SHIPMENT_STATE_LABEL[state]]),
         )}
+        {select("bayar", "Semua Pembayaran", PAYMENT_FILTER_OPTIONS)}
         <Button
           type="button"
           variant="outline"
           disabled={!hasFilters}
           onClick={() =>
-            update({ tanggal: null, tab: null, metode: null, kurir: null, status: null, q: null })
+            update({
+              tanggal: null,
+              tab: null,
+              metode: null,
+              kurir: null,
+              status: null,
+              bayar: null,
+              q: null,
+            })
           }
           className="h-10 rounded-lg bg-white px-5 lg:ml-auto"
         >

@@ -139,7 +139,8 @@ function channelAfterParse(
 /**
  * Halaman Input Pesanan. Pesan di kiri, form hasil Isi Otomatis di kanan; pesan dari modal navbar
  * dibawa lewat sessionStorage (WA_DRAFT_KEY). WhatsApp memakai template Personal/Hadiah,
- * Shopee/Tokopedia (?sumber=) memakai template Olshop: marketplace, tanggal, penerima, invoice.
+ * Shopee/Tokopedia (?sumber=) memakai template Olshop: marketplace, tanggal, penerima, invoice,
+ * kode pengambilan.
  */
 export function NewOrderWorkspace({
   catalog,
@@ -338,6 +339,7 @@ export function NewOrderWorkspace({
   const fieldLabel: Record<DraftField, string> = {
     channel: "Sumber",
     marketplaceOrderNo: "Nomor invoice",
+    pickupCode: "Kode pengambilan",
     marketplaceTotal: "Total pembayaran",
     birthdayBox: "Birthday Box",
     type: "Tipe",
@@ -395,7 +397,7 @@ export function NewOrderWorkspace({
               </h2>
               <p className="text-sm text-text-body">
                 {marketplace
-                  ? "Tempel template Olshop yang sudah diisi (marketplace, tanggal, penerima, invoice, menu), lalu Isi Otomatis."
+                  ? "Tempel template Olshop yang sudah diisi (marketplace, tanggal, penerima, invoice, kode pengambilan, menu), lalu Isi Otomatis."
                   : "Tempel pesan customer, lalu Isi Otomatis. Pesan asli disimpan bersama pesanan."}
               </p>
             </div>
@@ -409,7 +411,7 @@ export function NewOrderWorkspace({
             onChange={(event) => setWaText(event.target.value)}
             placeholder={
               marketplace
-                ? "Marketplace: Shopee\nTanggal pengiriman: …\nNama Penerima: …\nNomor Invoice: …"
+                ? "Marketplace: Shopee\nTanggal pengiriman: …\nNama Penerima: …\nNomor Invoice: …\nKode Pengambilan: …"
                 : "Tempel pesan pesanan dari WhatsApp di sini…"
             }
             className="mt-4 max-h-[50dvh] min-h-[220px] resize-y rounded-xl bg-white p-3.5 text-sm leading-relaxed lg:h-[min(52dvh,520px)]"
@@ -565,6 +567,19 @@ export function NewOrderWorkspace({
                       onChange={(event) => update("marketplaceOrderNo", event.target.value)}
                       maxLength={60}
                       className="tabular-nums"
+                    />
+                  </Field>
+                  <Field
+                    id="pickupCode"
+                    label={fieldLabel.pickupCode}
+                    optional
+                    hint="Dari resi marketplace; ikut tercetak di resi. Bisa disusulkan lewat Edit."
+                  >
+                    <Input
+                      value={draft.pickupCode}
+                      onChange={(event) => update("pickupCode", event.target.value)}
+                      placeholder="Contoh: 6AXK"
+                      maxLength={60}
                     />
                   </Field>
                   <Field

@@ -228,6 +228,7 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
           customerName: draft.name.trim(),
           channel: draft.channel,
           marketplaceOrderNo,
+          pickupCode: marketplace ? optional(draft.pickupCode) : null,
           // Olshop: menu dipilih manual, jadi tipe mengikuti kategori menunya.
           type: marketplace
             ? orderTypeFromMenus(variants.map((variant) => variant.categoryName))
@@ -562,6 +563,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
       cardWishes: orders.cardWishes,
       cardFrom: orders.cardFrom,
       marketplaceOrderNo: orders.marketplaceOrderNo,
+      pickupCode: orders.pickupCode,
       total: orders.total,
       shippingFee: orders.shippingFee,
     })
@@ -623,6 +625,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
     cardWishes: current.cardWishes,
     cardFrom: current.cardFrom,
     marketplaceOrderNo: current.marketplaceOrderNo,
+    pickupCode: current.pickupCode,
     total: current.total,
   }
   const after = (total: number) => ({
@@ -640,6 +643,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
     cardWishes: optional(draft.cardWishes),
     cardFrom: optional(draft.cardFrom),
     marketplaceOrderNo,
+    pickupCode: marketplace ? optional(draft.pickupCode) : null,
     total,
   })
 
@@ -675,6 +679,7 @@ export async function updateOrderDetails(input: unknown): Promise<UpdateOrderRes
         customerId: customer?.id,
         customerName: draft.name.trim(),
         marketplaceOrderNo,
+        pickupCode: marketplace ? optional(draft.pickupCode) : null,
         total,
         shippingFee: shipping.fee,
         type: marketplace ? current.type : draft.type,

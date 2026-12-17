@@ -131,6 +131,29 @@ describe("parseWaOrder: template kosong dan variasi", () => {
 describe("parseWaOrder: template Olshop", () => {
   const parsed = parseWaOrder(OLSHOP_SAMPLE, TODAY)
 
+  it("membaca Kode Pengambilan; kosong, strip, atau template lama = null", () => {
+    const withCode = (line: string) =>
+      parseWaOrder(OLSHOP_TEMPLATE.replace("Kode Pengambilan:", line), "2026-12-17").pickupCode
+    expect(withCode("Kode Pengambilan: 6AXK")).toBe("6AXK")
+    expect(withCode("*Kode pengambilan* : 6AXK")).toBe("6AXK")
+    expect(withCode("Kode Pengambilan:")).toBeNull()
+    expect(withCode("Kode Pengambilan: -")).toBeNull()
+    expect(parseWaOrder(OLSHOP_SAMPLE, "2026-10-20").pickupCode).toBeNull()
+    // Tidak mengganggu isian di sekitarnya.
+    const parsed = parseWaOrder(
+      OLSHOP_TEMPLATE.replace("Nomor Invoice:", "Nomor Invoice: 2612175ETD2YRX")
+        .replace("Kode Pengambilan:", "Kode Pengambilan: 6AXK")
+        .replace("Birthday Box: Yes/No", "Birthday Box: Yes"),
+      "2026-12-17",
+    )
+    expect(parsed).toMatchObject({
+      invoiceNo: "2612175ETD2YRX",
+      pickupCode: "6AXK",
+      birthdayBox: true,
+      isMarketplace: true,
+    })
+  })
+
   it("membaca marketplace, tanggal, penerima, dan nomor invoice", () => {
     expect(parsed.isMarketplace).toBe(true)
     expect(parsed.marketplace).toBe("shopee")

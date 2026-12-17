@@ -179,6 +179,20 @@ export function UrgentBadge({ className, note }: { className?: string; note?: st
   )
 }
 
+/** Kode Pengambilan di resi Shopee/Tokopedia, dicocokkan dengan kurir yang mengambil paket. */
+export function PickupCode({ code, className }: { code: string | null; className?: string }) {
+  if (!code) return null
+  return (
+    <span
+      data-testid="pickup-code"
+      className={cn("block text-[13px] font-bold break-all text-text-strong", className)}
+    >
+      <span className="font-normal text-text-body">Kode pengambilan </span>
+      {code}
+    </span>
+  )
+}
+
 /**
  * Nomor invoice Shopee/Tokopedia. Selalu terlihat di Pesanan, Packaging, dan Pengiriman karena
  * admin mencocokkan paket olshop dengan nomor ini (permintaan pemilik toko, 19 Nov 2026).

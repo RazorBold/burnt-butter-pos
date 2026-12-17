@@ -196,6 +196,8 @@ export const orders = pgTable(
     channel: orderChannel("channel").notNull().default("whatsapp"),
     /** No. pesanan di Shopee/Tokopedia; unik per marketplace supaya tidak terinput dua kali. */
     marketplaceOrderNo: text("marketplace_order_no"),
+    /** Kode Pengambilan di resi Shopee/Tokopedia (mis. "6AXK"), disebut kurir saat ambil paket. */
+    pickupCode: text("pickup_code"),
     type: orderType("type").notNull(),
     /** Jenis pesanan (PO / Ready Stock / Made to Order). Pesanan lama terisi PO. */
     kind: orderKind("kind").notNull().default("po"),
